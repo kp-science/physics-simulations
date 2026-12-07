@@ -54,6 +54,12 @@ nav.tabs button.active{background:var(--accent);border-color:var(--accent);color
 .panel-section{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px}
 .panel-title{font-size:.85rem;font-weight:700;color:var(--accent);margin-bottom:8px}
 .mode-btns{display:flex;gap:6px}
+.ind-steps{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}
+.ind-steps div{font-size:.68rem;line-height:1.35;padding:4px 6px;border:1px solid var(--border);border-radius:6px;color:var(--muted);background:var(--panel)}
+.ind-steps div.on{border-color:var(--warn);color:var(--warn);background:rgba(250,204,21,.08);font-weight:700}
+.ind-steps div.done{border-color:var(--accent3);color:#a7f3d0}
+.cb-line{display:flex;align-items:center;gap:6px;margin-top:8px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:.8rem;color:var(--text)}
+.cb-line input{width:16px;height:16px;accent-color:var(--accent)}
 .mode-btns button{flex:1;padding:8px;border:1px solid var(--border);background:var(--panel);color:var(--muted);border-radius:8px;cursor:pointer;font-family:inherit;font-size:.82rem;font-weight:600}
 .mode-btns button.active{background:var(--accent4);border-color:var(--accent4);color:#0a0e1a}
 #rodBtns button{font-size:.76rem;padding:7px 4px}
@@ -199,6 +205,8 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
         </div>
         <button class="btn btn-outline btn-sm" style="width:100%;margin-top:8px" onclick="resetLab()">↺ รีเซตค่า — คายประจุทั้งหมด · แท่งกลับที่ 30 cm</button>
         <div style="font-size:.66rem;color:var(--muted);margin-top:3px;text-align:center">ตารางบันทึกผลและแท่งปริศนาไม่ถูกเปลี่ยน</div>
+        <label class="cb-line"><input type="checkbox" id="cbQ"> 🔎 แสดงชนิดประจุในภาพ (+ / − และ e⁻)</label>
+        <div style="font-size:.66rem;color:var(--muted);margin-top:3px;line-height:1.5">ค่าเริ่มต้น = <b>ไม่แสดง</b> ให้สังเกตแผ่นโลหะแล้วสรุปชนิดประจุเอง · ติ๊กเมื่อต้องการเฉลยด้วยภาพ</div>
       </div>
 
       <div class="panel-section">
@@ -234,8 +242,18 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
           <button class="btn btn-outline btn-sm" onclick="setD(0)">👉 แตะจาน (d = 0)</button>
           <button class="btn btn-outline btn-sm" onclick="setD(40)">↩ ถอยออกไกล</button>
         </div>
-        <button class="btn btn-outline btn-sm" id="btnGround" style="width:100%" onclick="toggleGround()">👆 แตะนิ้วที่จาน (ต่อลงดิน)</button>
-        <div style="font-size:.7rem;color:var(--muted);margin-top:4px;line-height:1.5">ภาพ 3D: ลากแท่งเข้า-ออก · แตะที่จาน = วาง/ยกนิ้ว · ลากที่ว่าง = หมุนมุมมอง</div>
+        <div style="font-size:.7rem;color:var(--muted);margin-top:4px;line-height:1.5">ภาพ 3D: ลากแท่งเข้า-ออก · แตะที่จาน = ต่อ/ปลดลงดิน · ลากที่ว่าง = หมุนมุมมอง</div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">⏚ ต่อลงดิน — การเหนี่ยวนำ</div>
+        <div class="mode-btns" id="gndBtns">
+          <button class="active" onclick="setGnd('finger')">👆 นิ้วมือ</button>
+          <button onclick="setGnd('wire')">⏚ สายดิน<br><small>(กราวด์)</small></button>
+        </div>
+        <button class="btn btn-outline btn-sm" id="btnGround" style="width:100%;margin-top:8px" onclick="toggleGround()">👆 แตะนิ้วที่จาน (ต่อลงดิน)</button>
+        <div class="ind-steps" id="indSteps"></div>
+        <div style="font-size:.7rem;color:var(--muted);margin-top:6px;line-height:1.5" id="gndNote"></div>
       </div>
 
       <div id="manualCtrl" class="panel-section">
@@ -253,7 +271,6 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
           <div class="readout-box"><div class="label">ประจุที่จาน · ที่แผ่นโลหะ</div><div class="value" id="rd-part" style="font-size:.8rem">—</div></div>
           <div class="readout-box"><div class="label">ศักย์ไฟฟ้า V (เทียบกล่อง)</div><div class="value" id="rd-V">—</div></div>
           <div class="readout-box"><div class="label">d · θ</div><div class="value" id="rd-dth" style="font-size:.85rem">—</div></div>
-          <div class="readout-box"><div class="label">แสดงประจุในภาพ</div><div class="value" style="font-size:.78rem"><label style="cursor:pointer"><input type="checkbox" id="cbQ" checked> + / − และ e⁻</label></div></div>
           <div class="readout-box" style="grid-column:1/-1"><div class="label">สิ่งที่เกิดขึ้น</div><div class="value" id="rd-state" style="font-size:.8rem;color:var(--text);font-weight:600;font-family:IBM Plex Sans Thai Looped,IBM Plex Sans Thai">—</div></div>
         </div>
         <button class="btn btn-green btn-sm" style="width:100%;margin-top:8px" onclick="recordA()">📝 บันทึก d, θ ลงตาราง A</button>
@@ -306,7 +323,7 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
     <ul>
       <li>อิเล็กโทรสโคปแผ่นโลหะบาง: จานโลหะ → แกนโลหะ → แผ่นโลหะบาง 2 แผ่น อยู่ในกล่องโลหะมีกระจกหน้า-หลัง (กล่องต่อลงดิน) · มีจุกฉนวนกั้นแกนกับกล่อง · มีสเกลมุมติดด้านหลัง</li>
       <li>แท่ง PVC + ผ้าขนสัตว์ · แท่งแก้ว + ผ้าไหม · แท่งปริศนา X + ผ้าสักหลาด (ไม่รู้ชนิดประจุ)</li>
-      <li>ไม้บรรทัดวางใต้แท่ง ขีด 0 ตรงขอบจาน · นิ้วมือ (ร่างกายต่อลงดิน)</li>
+      <li>ไม้บรรทัดวางใต้แท่ง ขีด 0 ตรงขอบจาน · ตัวต่อลงดิน 2 แบบ: <b>นิ้วมือ</b> (ร่างกายต่อลงดิน) และ <b>สายดิน/กราวด์</b> (โพรบโลหะต่อสายไฟไปขั้วลงดิน ⏚ บนโต๊ะ)</li>
     </ul>
 
     <h2>การใช้งาน Simulation</h2>
@@ -314,7 +331,9 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
       <li><b>ภาพ 3D:</b> ลากแท่งเข้า-ออก · แตะที่จาน = วางนิ้ว/ยกนิ้ว · ลากที่ว่าง = หมุนมุมมอง · ล้อเมาส์ = ซูม · ปุ่ม <b>🔍 มองตรงที่แผ่นโลหะ</b> ช่วยอ่านสเกลมุมโดยไม่มีพาราแลกซ์</li>
       <li><b>แผนภาพ 2D:</b> ด้านซ้ายเป็นภาพด้านหน้าอิเล็กโทรสโคป + แว่นขยายสเกลมุม (อ่านที่แผ่นขวา) · ด้านขวาเป็นไม้บรรทัด + แว่นขยายที่ปลายแท่ง (ลากแท่งได้)</li>
       <li><b>โหมดวัดเอง</b>: ไม่แสดงประจุและตัวเลข — สังเกตแผ่นโลหะแล้วอธิบายเอง · <b>โหมดอัตโนมัติ</b>: แสดงเครื่องหมาย + / − การไหลของอิเล็กตรอน (e⁻) ประจุ และศักย์ไฟฟ้า (แท่งปริศนาถูกซ่อนจนกว่าจะบันทึกตาราง B)</li>
-      <li><b>↺ รีเซตค่า</b> คายประจุแท่งทุกแท่งและอิเล็กโทรสโคป ยกนิ้วออก แท่งกลับไปที่ 30 cm (ตารางและชนิดประจุของแท่งปริศนายังอยู่)</li>
+      <li><b>⏚ ต่อลงดิน:</b> เลือกได้ว่าจะใช้ <b>👆 นิ้วมือ</b> หรือ <b>⏚ สายดิน (กราวด์)</b> — ผลทางฟิสิกส์เหมือนกัน (ศักย์ของอิเล็กโทรสโคปเป็นศูนย์) ต่างกันแค่อุปกรณ์ที่เห็นในภาพ · แถบ ①–④ ใต้ปุ่มจะไฮไลต์ขั้นของการเหนี่ยวนำที่กำลังทำอยู่</li>
+      <li><b>🔎 แสดงชนิดประจุในภาพ:</b> ค่าเริ่มต้นคือไม่แสดง — เมื่อติ๊กจะเห็นเครื่องหมาย + / − และการไหลของอิเล็กตรอน (e⁻) ทั้งในภาพ 3D และแผนภาพ 2D (แท่งปริศนายังถูกซ่อนจนกว่าจะบันทึกตาราง B)</li>
+      <li><b>↺ รีเซตค่า</b> คายประจุแท่งทุกแท่งและอิเล็กโทรสโคป ยกตัวต่อลงดินออก แท่งกลับไปที่ 30 cm (ตารางและชนิดประจุของแท่งปริศนายังอยู่)</li>
     </ul>
 
     <h2>ตอนที่ A — ประจุจากการขัดสี และการเหนี่ยวนำ (ไม่แตะ)</h2>
@@ -332,9 +351,10 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
     </ol>
     <h2>ตอนที่ C — ทำให้อิเล็กโทรสโคปมีประจุโดยการเหนี่ยวนำ</h2>
     <ol>
-      <li>รีเซต · ถูแท่ง PVC 5 ครั้ง · นำแท่งเข้าใกล้จาน (d ≈ 3 cm ห้ามแตะ)</li>
-      <li>แตะนิ้วที่จาน → ยกนิ้วออก (แท่งยังอยู่ที่เดิม) → ถอยแท่งออกไกล · สังเกตแผ่นโลหะทุกขั้น</li>
-      <li>ลองสลับลำดับ: ถอยแท่งออกก่อนแล้วค่อยยกนิ้ว ผลเป็นอย่างไร เพราะอะไร?</li>
+      <li>รีเซต · เลือกตัวต่อลงดินเป็น <b>⏚ สายดิน (กราวด์)</b> (หรือใช้ 👆 นิ้วมือ ก็ได้) · ถูแท่ง PVC 5 ครั้ง · นำแท่งเข้าใกล้จาน (d ≈ 3 cm ห้ามแตะ)</li>
+      <li>แตะสายดินที่จาน → ยกสายดินออก (แท่งยังอยู่ที่เดิม) → ถอยแท่งออกไกล · สังเกตแผ่นโลหะทุกขั้น และดูว่าอิเล็กตรอนไหลไปทางใด (ติ๊ก 🔎 แสดงชนิดประจุ เพื่อตรวจคำตอบของตัวเอง)</li>
+      <li>ลองสลับลำดับ: ถอยแท่งออกก่อนแล้วค่อยยกสายดิน ผลเป็นอย่างไร เพราะอะไร?</li>
+      <li>เปรียบเทียบประจุที่ได้กับตอน B (การสัมผัส) — ชนิดเดียวกันหรือตรงข้ามกับประจุบนแท่ง?</li>
     </ol>
     <h2>ตอนที่ D — ทดสอบชนิดประจุของแท่งปริศนา X</h2>
     <ol>
@@ -419,7 +439,7 @@ const RODS={
   glass:{name:'แท่งแก้ว', cloth:'ผ้าไหม', sign:+1, k:0.85, q:0, col:0xbfe9ff, clothCol:0xf8fafc, css:'#7dd3fc'},
   myst: {name:'แท่งปริศนา X', cloth:'ผ้าสักหลาด', sign:Math.random()<0.5?-1:1, k:0.7+Math.random()*0.5, q:0, col:0x6d28d9, clothCol:0x475569, css:'#a78bfa'}
 };
-let mode='manual', cur='pvc', d=30, grounded=false, Q=0, thVis=0, mystRevealed=false, curView='iso';
+let mode='manual', cur='pvc', d=30, grounded=false, Q=0, thVis=0, mystRevealed=false, curView='iso', gndTool='finger';
 let contact=false, q0=0, dQdt=0, rubQ=null, flutter=0, flutterT=0;
 let rowsA=[], rowsB=[];
 let gNearGnd=false, gLifted=false;   /* สถานะคู่มือ: นิ้วแตะจานขณะแท่งมีประจุอยู่ใกล้ · ยกนิ้วออกขณะแท่งยังอยู่ใกล้ (ขั้นการเหนี่ยวนำ) */
@@ -435,6 +455,27 @@ function thetaOfV(V){ const r=Math.pow(V/V_K,2); if(r<1e-12) return 0; let lo=0,
   for(let i=0;i<40;i++){ const m=(lo+hi)/2; if(Math.tan(m)*Math.pow(Math.sin(m),2)<r) lo=m; else hi=m; } return (lo+hi)/2/D2R; }
 function state(){ const rod=RODS[cur], V=Vof(Q,d,rod.q), Ql=C_LEAF*V*1e9, Qc=Q-Ql; return {V,Ql,Qc,th:thetaOfV(V),phi:phiCap(d,rod.q)}; }
 function hideQ(){ return mode==='manual' || (cur==='myst' && !mystRevealed); }
+function showQnow(){ const cb=$('cbQ'); return !!(cb&&cb.checked) && !(cur==='myst' && !mystRevealed); }   /* แสดงเครื่องหมายประจุเมื่อผู้ใช้ติ๊กเท่านั้น · แท่งปริศนายังถูกซ่อนไว้ */
+
+/* ── ⏚ ตัวต่อลงดิน: นิ้วมือ (ร่างกายต่อลงดิน) หรือ สายดิน/กราวด์ ── */
+const GTOOL={
+  finger:{nm:'นิ้วมือ', on:'👆 แตะนิ้วที่จาน (ต่อลงดิน)', off:'☝️ ยกนิ้วออกจากจาน',
+          note:'ร่างกายคนเป็นตัวนำที่ต่อลงดิน — แตะนิ้วที่จานคือการต่ออิเล็กโทรสโคปลงดิน'},
+  wire:  {nm:'สายดิน (กราวด์)', on:'⏚ แตะสายดินที่จาน (ต่อลงดิน)', off:'✋ ยกสายดินออกจากจาน',
+          note:'สายดินต่อจากขั้ว ⏚ บนโต๊ะมาที่โพรบโลหะ · แตะที่จานขณะแท่งอยู่ใกล้ → ประจุชนิดเดียวกับแท่งถูกผลักไหลลงดิน เหลือประจุตรงข้ามบนอิเล็กโทรสโคป'}};
+function gTxt(t){ if(gndTool!=='wire'||!t) return t;
+  return t.replace(/👆/g,'⏚').replace(/☝️/g,'✋').replace(/แตะนิ้วที่จาน/g,'แตะสายดินที่จาน').replace(/ยกนิ้วออกจากจาน/g,'ยกสายดินออกจากจาน')
+          .replace(/นิ้วแตะจาน/g,'สายดินแตะจาน').replace(/แตะนิ้ว/g,'แตะสายดิน').replace(/ยกนิ้ว/g,'ยกสายดิน').replace(/นิ้ว/g,'สายดิน'); }
+function setGnd(t){ if(t===gndTool) return; if(grounded) toggleGround(); gndTool=t;
+  document.querySelectorAll('#gndBtns button').forEach((b,i)=>b.classList.toggle('active',(i===0)===(t==='finger')));
+  $('btnGround').textContent=GTOOL[t].on; $('gndNote').textContent=GTOOL[t].note; drawAll(); }
+/* ขั้นของการเหนี่ยวนำ (ไฮไลต์ขั้นที่กำลังทำ) */
+const IND_STEPS=['① ถูแท่ง แล้วนำเข้าใกล้จาน (ห้ามแตะ)','② แตะสายดินที่จาน — แผ่นโลหะหุบ','③ ยกสายดินออก (แท่งอยู่ที่เดิม)','④ ถอยแท่งออก — แผ่นโลหะกางค้าง'];
+function indStep(){ const rod=RODS[cur], rq=Math.abs(rod.q)>0.05, near=d<25, chg=Math.abs(Q)>0.05;
+  if(grounded) return 1; if(gLifted) return 2; if(chg&&!near&&!contact) return 4; if(rq&&near&&!contact) return 0; return -1; }
+function renderIndSteps(){ const el=$('indSteps'); if(!el) return; const k=indStep(), w=gndTool==='wire';
+  const h=IND_STEPS.map((t,i)=>{ const cls= k===4?'done' : i===k+1?'on' : (k>=0&&i<=k)?'done':''; return `<div class="${cls}">${w?t:t.replace(/สายดิน/g,'นิ้ว')}</div>`; }).join('');
+  if(el.dataset.h!==h){ el.innerHTML=h; el.dataset.h=h; } }
 
 function step(dt){
   const rod=RODS[cur], Qprev=Q, nowContact= d<=0.001;
@@ -460,7 +501,7 @@ function rub(n){ if(rubQ) return; if(grounded&&d<6) toggleGround(); if(d<8) setD
 function neutralRod(){ rubQ=null; RODS[cur].q=0; q0=0; drawAll(); }
 function setD(v){ d=Math.max(0,Math.min(D_MAX,Math.round(v*10)/10)); $('sl-d').value=d; $('vi-d').value=d; }
 function nudgeD(k){ setD(d+k); }
-function toggleGround(){ if(grounded&&gNearGnd&&d<25) gLifted=true; grounded=!grounded; if(!grounded) gNearGnd=false; $('btnGround').classList.toggle('active',grounded); $('btnGround').textContent= grounded?'☝️ ยกนิ้วออกจากจาน':'👆 แตะนิ้วที่จาน (ต่อลงดิน)'; }
+function toggleGround(){ if(grounded&&gNearGnd&&d<25) gLifted=true; grounded=!grounded; if(!grounded) gNearGnd=false; $('btnGround').classList.toggle('active',grounded); $('btnGround').textContent= grounded?GTOOL[gndTool].off:GTOOL[gndTool].on; }
 function resetLab(){
   /* คืนค่าเริ่มต้น: คายประจุทุกแท่งและอิเล็กโทรสโคป · ยกนิ้ว · แท่งกลับ 30 cm · มุมมอง · ช่องกรอก (ไม่ลบตาราง ไม่เปลี่ยนชนิดประจุแท่งปริศนา) */
   rubQ=null; Object.values(RODS).forEach(r=>r.q=0); Q=0; q0=0; contact=false; thVis=0; if(grounded) toggleGround(); gNearGnd=gLifted=false; setD(30); setView('iso');
@@ -488,10 +529,10 @@ function updateHint(){
     $('rd-part').textContent= hid?'?':`${fmt(s.Qc,2)} · ${fmt(s.Ql,2)} nC`;
     $('rd-V').textContent= hid?'?':`${fmt(s.V,0)} V`;
     $('rd-dth').textContent=`${fmt(d,1)} cm · ${fmt(leafAngle(),1)}°`;
-    $('rd-state').textContent= hid ? 'แท่งปริศนา: ประจุและคำอธิบายถูกซ่อน — ทดสอบแล้วบันทึกตาราง B เพื่อดูเฉลย' : stateText(s);
+    $('rd-state').textContent= hid ? 'แท่งปริศนา: ประจุและคำอธิบายถูกซ่อน — ทดสอบแล้วบันทึกตาราง B เพื่อดูเฉลย' : gTxt(stateText(s));
     $('hud').innerHTML=`<b>d = ${fmt(d,1)} cm · θ = ${fmt(leafAngle(),1)}°</b>`+(hid?' · แท่งปริศนา (ซ่อนประจุ)':` · Q = ${fmt(Q,2)} nC · V = ${fmt(s.V,0)} V`)+(grounded?' · ต่อลงดิน':'');
   } else {
-    $('hud').innerHTML='<b>'+({iso:'มุมเฉียง',front:'มองตรงที่แผ่นโลหะ',top:'มองไม้บรรทัด'})[curView]+'</b> — ลากแท่งเข้า-ออก · แตะจาน = วาง/ยกนิ้ว · ลากที่ว่าง = หมุนมุมมอง';
+    $('hud').innerHTML='<b>'+({iso:'มุมเฉียง',front:'มองตรงที่แผ่นโลหะ',top:'มองไม้บรรทัด'})[curView]+'</b> — ลากแท่งเข้า-ออก · แตะจาน = '+(gndTool==='wire'?'แตะ/ยกสายดิน':'วาง/ยกนิ้ว')+' · ลากที่ว่าง = หมุนมุมมอง';
   }
   const r=RODS[cur]; $('rodNote').innerHTML=`<b style="color:${r.css}">${r.name}</b> ถูกับ${r.cloth} · `+(rubQ?'กำลังถู…':(hq?'ประจุบนแท่งดูไม่ได้ในโหมดนี้':`q = ${fmt(r.q,2)} nC`));
 }
@@ -529,7 +570,7 @@ function hintState(){
   if(nA<5) return ['info',`ตอน A · ${rn}: วางแท่งที่ระยะต่าง ๆ (d = 30, 25, 20, 15, 10, 7, 5, 3, 2, 1 cm) ด้วยปุ่ม −5 / −1 หรือลากแท่ง<br>${how}`+(nA?`<br>บันทึกแล้ว <b>${nA}</b> ค่า — เปลี่ยน d แล้วทำซ้ำ (ควรได้อย่างน้อย 5 ค่า)`:'')];
   return ['ok',`✓ ตาราง A ของ${rn}ได้ ${nA} ค่า — ดูกราฟ θ–d · ทำซ้ำกับแท่งอื่นเพื่อเปรียบเทียบ<br>ตอน B: กด <b>👉 แตะจาน (d = 0)</b> ค้างไว้ครู่หนึ่ง แล้ว <b>↩ ถอยออกไกล</b> · ตอน C: นำแท่งเข้าใกล้ (d ≈ 3 cm) แล้ว <b>👆 แตะนิ้วที่จาน</b>`];
 }
-function updateGuide(){ const h=$('hint'); if(!h) return; const [cls,txt]=hintState(); if(h.dataset.t!==txt){ h.innerHTML=txt; h.dataset.t=txt; } h.className='hint-box '+cls; }
+function updateGuide(){ renderIndSteps(); const h=$('hint'); if(!h) return; const [cls,txt]=hintState(), key=gndTool+'|'+txt; if(h.dataset.t!==key){ h.innerHTML=gTxt(txt); h.dataset.t=key; } h.className='hint-box '+cls; }
 
 /* ── tables ── */
 function recordA(){
@@ -574,10 +615,10 @@ let DC,dctx,LY={};
 function resizeDiag(){ if(!DC) return; const W=DC.clientWidth||800,H=DC.clientHeight||320; DC.width=W*devicePixelRatio; DC.height=H*devicePixelRatio; dctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
   const Lw=Math.min(W*0.47,430), s=Math.min((H-34)/22.5,(Lw*0.5)/11), ex=Math.max(12+5.6*s, Lw*0.26), ey=H-12;
   const x0=Lw+30, x1=W-16; LY={W,H,Lw,s,ex,ey,x0,x1,ppcm:(x1-x0)/D_MAX,yR:74}; }
-function signGlyph(g,x,y,sg,r){ g.fillStyle= sg>0?'#ef4444':'#3b82f6'; g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill(); g.strokeStyle='#fff'; g.lineWidth=Math.max(1.2,r*0.35); g.beginPath(); g.moveTo(x-r*0.55,y); g.lineTo(x+r*0.55,y); if(sg>0){ g.moveTo(x,y-r*0.55); g.lineTo(x,y+r*0.55); } g.stroke(); }
+function signGlyph(g,x,y,sg,r){ g.fillStyle= sg>0?'#3b82f6':'#ef4444';   /* บวก = ฟ้า · ลบ = แดง */ g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill(); g.strokeStyle='#fff'; g.lineWidth=Math.max(1.2,r*0.35); g.beginPath(); g.moveTo(x-r*0.55,y); g.lineTo(x+r*0.55,y); if(sg>0){ g.moveTo(x,y-r*0.55); g.lineTo(x,y+r*0.55); } g.stroke(); }
 function drawDiag(){
   if(!dctx) return; const g=dctx,{W,H,Lw,s,ex,ey,x0,x1,ppcm,yR}=LY; g.clearRect(0,0,W,H);
-  const X=x=>ex+x*s, Y=y=>ey-y*s, rod=RODS[cur], st=state(), th=leafAngle(), showQ=!hideQ()&&$('cbQ').checked;
+  const X=x=>ex+x*s, Y=y=>ey-y*s, rod=RODS[cur], st=state(), th=leafAngle(), showQ=showQnow();
   /* กล่องโลหะ + กระจก */
   g.fillStyle='#101a2b'; g.fillRect(X(-5),Y(14.5),10*s,14.5*s); g.strokeStyle='#8a94a6'; g.lineWidth=Math.max(2,0.3*s); g.strokeRect(X(-5),Y(14.5),10*s,14.5*s);
   g.fillStyle='#ece8dc'; g.fillRect(X(-4.8),Y(8.4),9.6*s,7.4*s);
@@ -590,8 +631,21 @@ function drawDiag(){
   g.fillStyle='#d4a24c'; g.fillRect(X(-CAP_R),Y(20.7),2*CAP_R*s,0.4*s);
   /* แผ่นโลหะบาง */
   g.strokeStyle='#f5c542'; g.lineWidth=Math.max(2.5,0.28*s); [-1,1].forEach(side=>{ g.beginPath(); g.moveTo(X(0),Y(HINGE_Y)); g.lineTo(X(side*Math.sin(th*D2R)*LEAF_L),Y(HINGE_Y-Math.cos(th*D2R)*LEAF_L)); g.stroke(); });
-  /* นิ้ว */
-  if(grounded){ g.fillStyle='#e8b894'; g.beginPath(); g.roundRect ? g.roundRect(X(-1.9),Y(27),1.5*s,6.2*s,0.7*s) : g.rect(X(-1.9),Y(27),1.5*s,6.2*s); g.fill(); g.fillStyle='#94a3b8'; g.font='10px IBM Plex Sans Thai'; g.textAlign='right'; g.fillText('นิ้ว (ลงดิน)',X(-2.2),Y(24)); }
+  /* ตัวต่อลงดิน: นิ้วมือ หรือ สายดิน (กราวด์) */
+  if(grounded){
+    if(gndTool==='finger'){ g.fillStyle='#e8b894'; g.beginPath(); g.roundRect ? g.roundRect(X(-1.9),Y(27),1.5*s,6.2*s,0.7*s) : g.rect(X(-1.9),Y(27),1.5*s,6.2*s); g.fill(); g.fillStyle='#94a3b8'; g.font='10px IBM Plex Sans Thai'; g.textAlign='right'; g.fillText('นิ้ว (ลงดิน)',X(-2.2),Y(24)); }
+    else {
+      const px=X(-1.15), pw=Math.max(3,0.42*s), gx=Math.max(12,X(-5)*0.5), gw=Math.min(1.2*s,gx-3), gy=Y(4.4);
+      g.lineCap='round';
+      g.strokeStyle='#cfd6e0'; g.lineWidth=pw; g.beginPath(); g.moveTo(px,Y(20.9)); g.lineTo(px,Y(22.6)); g.stroke();          /* โพรบโลหะ */
+      g.strokeStyle='#15803d'; g.lineWidth=pw*2.2; g.beginPath(); g.moveTo(px,Y(22.7)); g.lineTo(px,Y(24.4)); g.stroke();      /* ด้ามจับ */
+      g.strokeStyle='#16a34a'; g.lineWidth=Math.max(2,0.26*s); g.beginPath(); g.moveTo(px,Y(23.9)); g.bezierCurveTo(px-2.4*s,Y(23.9),gx-0.9*s,Y(15),gx,gy); g.stroke();   /* สายไฟหุ้มฉนวนไปขั้วลงดิน */
+      g.strokeStyle='#cfd6e0'; g.lineWidth=Math.max(1.8,0.18*s);
+      g.beginPath(); g.moveTo(gx,gy); g.lineTo(gx,gy+0.5*s); g.stroke();
+      [[1,0.5],[0.66,1.0],[0.34,1.5]].forEach(([k,dy])=>{ g.beginPath(); g.moveTo(gx-k*gw,gy+dy*s); g.lineTo(gx+k*gw,gy+dy*s); g.stroke(); });   /* สัญลักษณ์ลงดิน ⏚ */
+      g.lineCap='butt'; g.textAlign='left';
+    }
+  }
   /* แท่ง (ถ้าอยู่ในกรอบ) */
   const tipX=X(CAP_R+d), rodEnd=X(5)+10; if(tipX<rodEnd){ g.save(); g.beginPath(); g.rect(0,0,rodEnd,H); g.clip(); g.fillStyle=rod.css; g.globalAlpha=.85; g.fillRect(tipX,Y(20.5)-0.6*s,(Lw-tipX),1.2*s); g.globalAlpha=1; g.restore(); }
   /* ประจุ */
@@ -616,7 +670,7 @@ function drawDiag(){
   /* ── ขวา: ไม้บรรทัด + แท่ง ── */
   g.fillStyle='#94a3b8'; g.font='bold 11px IBM Plex Sans Thai'; g.textAlign='left'; g.fillText('📏 มองจากด้านข้าง: จาน · แท่ง · ไม้บรรทัด',x0-16,16);
   g.fillStyle='#d4a24c'; g.fillRect(x0-2*CAP_R*ppcm,yR-3,2*CAP_R*ppcm,6); g.fillStyle='#b8863b'; g.fillRect(x0-CAP_R*ppcm-2,yR+3,4,40);
-  if(grounded){ g.fillStyle='#e8b894'; g.fillRect(x0-CAP_R*ppcm-1.4*ppcm,yR-46,1.3*ppcm,43); }
+  if(grounded){ g.fillStyle= gndTool==='finger'?'#e8b894':'#cfd6e0'; g.fillRect(x0-CAP_R*ppcm-1.4*ppcm,yR-46,1.3*ppcm,43); }
   const rT=yR+14, rH=22; g.fillStyle='#e9d8a6'; g.fillRect(x0,rT,x1-x0,rH); g.strokeStyle='#1f2937'; g.fillStyle='#1f2937';
   for(let mm=0;mm<=D_MAX*10;mm++){ const xx=x0+mm/10*ppcm, L=mm%100===0?14:mm%50===0?10:mm%10===0?7:3.5; if(mm%10!==0&&ppcm<7) continue; g.lineWidth=mm%10===0?1:0.5; g.beginPath(); g.moveTo(xx,rT); g.lineTo(xx,rT+L); g.stroke(); if(mm%50===0){ g.font='9px "Share Tech Mono"'; g.textAlign='center'; g.fillText(mm/10,xx,rT+rH-2); } }
   const tip=x0+d*ppcm; g.fillStyle=rod.css; g.fillRect(tip,yR-6,x1+20-tip,12); g.fillStyle='#1f2937'; g.fillRect(Math.max(tip,x0+(d+20)*ppcm),yR-6,x1+20,12);
@@ -659,7 +713,7 @@ function scaleCardTex(){ return canvasTex(1024,789,(g,W,H)=>{ /* การ์ด
 function rulerTex(){ return canvasTex(2048,128,(g,W,H)=>{ g.fillStyle='#e9d8a6'; g.fillRect(0,0,W,H); const ppc=W/42; g.strokeStyle='#1f2937'; g.fillStyle='#1f2937';
   for(let mm=0;mm<=420;mm++){ const x=mm/10*ppc, L=mm%100===0?60:mm%50===0?46:mm%10===0?34:18; g.lineWidth=mm%10===0?2.4:1.2; g.beginPath(); g.moveTo(x,0); g.lineTo(x,L); g.stroke(); if(mm%10===0&&mm<=400){ g.font=(mm%50===0?'bold 34px':'24px')+' "Share Tech Mono", monospace'; g.textAlign='center'; g.fillText(mm/10,Math.max(14,x),H-14); } } }); }
 function signTex(sg){ return canvasTex(64,64,(g)=>{ signGlyph(g,32,32,sg,26); }); }
-function eTex(){ return canvasTex(64,64,(g)=>{ const r=g.createRadialGradient(32,32,0,32,32,30); r.addColorStop(0,'rgba(191,219,254,1)'); r.addColorStop(0.4,'rgba(96,165,250,.9)'); r.addColorStop(1,'rgba(59,130,246,0)'); g.fillStyle=r; g.fillRect(0,0,64,64); }); }
+function eTex(){ return canvasTex(64,64,(g)=>{ const r=g.createRadialGradient(32,32,0,32,32,30); r.addColorStop(0,'rgba(254,226,226,1)'); r.addColorStop(0.4,'rgba(248,113,113,.95)'); r.addColorStop(1,'rgba(239,68,68,0)'); g.fillStyle=r; g.fillRect(0,0,64,64); }); }
 /* ── ตัวช่วยปั้นอุปกรณ์แบบในคลิป: กล่องขอบมน · วัสดุเคลือบเงา · ลายเนื้อผิว ── */
 function rbox(w,h,d,r,m){ const b=Math.min(r*0.6,w*0.3,h*0.3,d*0.3), sw=w-2*b, sh=d-2*b, cr=Math.max(0.02,Math.min(r-b,sw/2-0.01,sh/2-0.01)), s=new THREE.Shape();
   s.moveTo(-sw/2+cr,-sh/2); s.lineTo(sw/2-cr,-sh/2); s.quadraticCurveTo(sw/2,-sh/2,sw/2,-sh/2+cr); s.lineTo(sw/2,sh/2-cr); s.quadraticCurveTo(sw/2,sh/2,sw/2-cr,sh/2);
@@ -731,6 +785,25 @@ function init3D(){
   const nail=new THREE.Mesh(new THREE.SphereGeometry(0.5,16,10),new THREE.MeshPhysicalMaterial({color:0xf6d6c6,roughness:.3,clearcoat:.6})); nail.scale.set(1,1.4,0.45); nail.position.set(0,1.25,0.55); P.finger.add(nail);
   const labF=makeLabel('นิ้วมือ (ลงดิน)','#e8b894',0.8); labF.position.set(0,11,0); P.finger.add(labF);
   P.finger.position.set(-1.1,CAP_Y+0.2+7,0.3); P.finger.visible=false; scene.add(P.finger); P.fingerY=CAP_Y+0.2+7;
+  /* ⏚ สายดิน (กราวด์): โพรบโลหะด้ามเขียว + สายไฟหุ้มฉนวน + ขั้วต่อลงดินบนโต๊ะ */
+  P.gnd=new THREE.Group();
+  const probeM=new THREE.MeshStandardMaterial({color:0xcfd6e0,metalness:.95,roughness:.25});
+  const pbody=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,7.4,20),probeM); pbody.position.y=4.2; P.gnd.add(pbody);
+  const ptip=new THREE.Mesh(new THREE.SphereGeometry(0.3,20,12),probeM); ptip.position.y=0.5; P.gnd.add(ptip);
+  const pgrip=new THREE.Mesh(new THREE.CylinderGeometry(0.56,0.5,3.4,24),enamel(0x15803d,0.4,0.5)); pgrip.position.y=9.5; P.gnd.add(pgrip);
+  [8.2,10.9].forEach(gy=>{ const rr=new THREE.Mesh(new THREE.TorusGeometry(0.57,0.07,8,28),new THREE.MeshStandardMaterial({color:0x0b4a22,roughness:.6})); rr.rotation.x=Math.PI/2; rr.position.y=gy; P.gnd.add(rr); });
+  const labG=makeLabel('สายดิน (กราวด์)','#4ade80',0.85); labG.position.set(0,13.4,0); P.gnd.add(labG);
+  P.gnd.position.set(-1.1,CAP_Y+0.2+7,0.3); P.gnd.visible=false; scene.add(P.gnd);
+  { const gx=-12.5, gz=4.6;
+    const gbase=rbox(4.8,0.5,3.2,0.2,enamel(0x2d3340,0.45,0.3)); gbase.position.set(gx,0.25,gz); scene.add(gbase);
+    const gpost=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.26,3,16),chrome); gpost.position.set(gx,1.8,gz); scene.add(gpost);
+    const gknob=new THREE.Mesh(new THREE.CylinderGeometry(0.44,0.44,0.5,18),brass); gknob.position.set(gx,3.35,gz); scene.add(gknob);
+    const gvs=new THREE.Mesh(new THREE.BoxGeometry(0.13,1.0,0.13),chrome); gvs.position.set(gx,2.3,gz-1.75); scene.add(gvs);
+    [[1.9,1.8],[1.3,1.35],[0.7,0.9]].forEach(([w,yy])=>{ const bar=new THREE.Mesh(new THREE.BoxGeometry(w,0.13,0.13),chrome); bar.position.set(gx,yy,gz-1.75); scene.add(bar); });
+    const labS=makeLabel('ขั้วลงดิน','#94a3b8',0.75); labS.position.set(gx,5.3,gz); scene.add(labS);
+    P.gTop=new THREE.Vector3(gx,3.7,gz); }
+  P.gwire=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(0,1,0)]),2,0.17,8,false),enamel(0x16a34a,0.5,0.35));
+  P.gwire.visible=false; P.gwireY=-999; scene.add(P.gwire);
   /* ประจุ + อิเล็กตรอน */
   P.texP=signTex(1); P.texM=signTex(-1);
   const pool=(n,parent)=>Array.from({length:n},()=>{ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:P.texP,depthTest:false,transparent:true})); sp.scale.set(0.85,0.85,1); sp.visible=false; sp.renderOrder=5; parent.add(sp); return sp; });
@@ -747,11 +820,15 @@ function styleRod(){ const r=RODS[cur]; P.rodMat.color.setHex(r.col); P.rodMat.o
   P.rod.remove(P.rodLab); P.rodLab=makeLabel(r.name,r.css,1.1); P.rodLab.position.set(20,2.6,0); P.rod.add(P.rodLab); }
 function placeSigns(arr,n,sg,fnPos){ arr.forEach((sp,i)=>{ if(i<n){ sp.visible=true; sp.material.map= sg>0?P.texP:P.texM; const p=fnPos(i,n); sp.position.set(p[0],p[1],p[2]); } else sp.visible=false; }); }
 function update3D(dt,emitN){
-  if(!scene) return; const rod=RODS[cur], st=state(), th=leafAngle(), showQ=!hideQ()&&$('cbQ').checked;
+  if(!scene) return; const rod=RODS[cur], st=state(), th=leafAngle(), showQ=showQnow();
   P.leaves.forEach(pv=>{ pv.rotation.z = pv.userData.side * th*D2R; });
   P.rod.position.set(CAP_R+d,CAP_Y,0);
   if(rubQ){ const ph=rubQ.t/0.42, u=ph<0.5?ph*2:2-ph*2; P.cloth.visible=true; P.cloth.position.set(2+9*u,0,0); } else P.cloth.visible=false;
-  const fy= grounded ? CAP_Y+0.2 : P.fingerY; P.finger.position.y += (fy-P.finger.position.y)*(1-Math.exp(-dt/0.08)); P.finger.visible = grounded || P.finger.position.y < P.fingerY-0.4;   /* แสดงนิ้วเฉพาะตอนแตะจาน (และระหว่างยกออก) */
+  /* ตัวต่อลงดินที่เลือกใช้: เลื่อนลงมาแตะจาน · อีกชิ้นซ่อนไว้ (แสดงเฉพาะตอนแตะและระหว่างยกออก) */
+  const fy= grounded ? CAP_Y+0.2 : P.fingerY, gAct= gndTool==='wire'?P.gnd:P.finger, gIdle= gndTool==='wire'?P.finger:P.gnd;
+  gAct.position.y += (fy-gAct.position.y)*(1-Math.exp(-dt/0.08)); gAct.visible = grounded || gAct.position.y < P.fingerY-0.4;
+  if(gIdle.visible){ gIdle.visible=false; } gIdle.position.y=P.fingerY;
+  updGwire();
   if(showQ){
     const nc=Math.min(12,Math.round(Math.abs(st.Qc)/0.5)), induced=Math.abs(rod.q)>0.05&&d<D_MAX;
     placeSigns(P.capQ,nc,Math.sign(st.Qc),(i,n)=>{ let a; if(induced&&Math.sign(st.Qc)!==Math.sign(rod.q)) a=(n===1?0:(i/(n-1)-0.5)*Math.PI*1.2); else a=i/n*Math.PI*2+0.3; return [Math.cos(a)*1.75,CAP_Y+0.75,Math.sin(a)*1.75]; });
@@ -765,6 +842,14 @@ function update3D(dt,emitN){
   const V=VIEWS[curView]; const tg=orbit.target; camera.up.set(0,1,0);
   camera.position.set(tg.x+orbit.dist*Math.sin(orbit.az)*Math.cos(orbit.el), tg.y+orbit.dist*Math.sin(orbit.el), tg.z+orbit.dist*Math.cos(orbit.az)*Math.cos(orbit.el)); camera.lookAt(tg);
 }
+/* สายไฟจากขั้วลงดินถึงด้ามโพรบ — สร้างท่อใหม่เมื่อโพรบขยับจริง */
+function updGwire(){
+  if(!P.gwire) return; const vis= gndTool==='wire' && P.gnd.visible; P.gwire.visible=vis; if(!vis) return;
+  const y=P.gnd.position.y+10.6; if(Math.abs(y-P.gwireY)<0.06) return; P.gwireY=y;
+  const a=new THREE.Vector3(-1.1,y,0.3), b=P.gTop,
+    cv=new THREE.CatmullRomCurve3([a,new THREE.Vector3(a.x-2.2,y+0.9,a.z+1.4),new THREE.Vector3((a.x+b.x)/2-1.2,(y+b.y)/2-3.4,(a.z+b.z)/2+2.2),new THREE.Vector3(b.x+1.6,b.y+2.4,b.z+0.8),b]);
+  const g=new THREE.TubeGeometry(cv,48,0.17,10,false); if(P.gwire.geometry) P.gwire.geometry.dispose(); P.gwire.geometry=g;
+}
 function resize3D(){ if(!renderer) return; const w=$('view3d').clientWidth||800,h=$('view3d').clientHeight||420; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
 function setView(v){ curView=v; const V=VIEWS[v]; orbit.target.set(...V.t); orbit.dist=V.d; orbit.az=V.az; orbit.el=V.el; updateHint(); }
 function setupPointer(cv){
@@ -773,7 +858,7 @@ function setupPointer(cv){
   const hitPlane=()=>{ /* ระนาบที่มีแกน x ผ่านแนวแท่งและหันเข้ากล้องมากที่สุด */ const cd=new THREE.Vector3(); camera.getWorldDirection(cd); const nrm=new THREE.Vector3(0,cd.y,cd.z); if(nrm.lengthSq()<1e-6) nrm.set(0,0,1); nrm.normalize(); const pl=new THREE.Plane().setFromNormalAndCoplanarPoint(nrm,new THREE.Vector3(0,CAP_Y,0)); const p=new THREE.Vector3(); return ray.ray.intersectPlane(pl,p)?p:null; };
   const down=(x,y)=>{ lx=sx=x; ly=sy=y; setN(x,y);
     if(ray.intersectObjects(P.rodPick,false).length){ const p=hitPlane(); if(p){ dm={rod:true,off:(CAP_R+d)-p.x}; if(rubQ) rubQ=null; cv.style.cursor='ew-resize'; return; } }
-    const onCap=ray.intersectObjects([P.cap,...P.finger.children.filter(o=>o.isMesh)],false).length>0;
+    const onCap=ray.intersectObjects([P.cap,...P.finger.children.filter(o=>o.isMesh),...P.gnd.children.filter(o=>o.isMesh)],false).length>0;
     dm={orbit:true,tapCap:onCap}; cv.style.cursor='grabbing'; };
   const move=(x,y)=>{ if(!dm){ setN(x,y); cv.style.cursor= ray.intersectObjects(P.rodPick,false).length?'ew-resize': ray.intersectObjects([P.cap],false).length?'pointer':'grab'; return; }
     if(dm.rod){ setN(x,y); const p=hitPlane(); if(p) setD(p.x+dm.off-CAP_R); }
@@ -792,12 +877,12 @@ function prep(id){ const c=$(id); if(!c||!c.clientWidth) return null; const W=c.
 function arr(g,x0,y0,x1,y1,col,w){ g.strokeStyle=col; g.fillStyle=col; g.lineWidth=w||2; g.beginPath(); g.moveTo(x0,y0); g.lineTo(x1,y1); g.stroke(); const a=Math.atan2(y1-y0,x1-x0); g.beginPath(); g.moveTo(x1,y1); g.lineTo(x1-8*Math.cos(a)+4*Math.sin(a),y1-8*Math.sin(a)-4*Math.cos(a)); g.lineTo(x1-8*Math.cos(a)-4*Math.sin(a),y1-8*Math.sin(a)+4*Math.cos(a)); g.fill(); }
 function drawTheory0(){ const p=prep('theoryCanvas0'); if(!p) return; const {g,W,H}=p;
   const items=['แก้ว','ผมมนุษย์','ไนลอน','ผ้าขนสัตว์','ผ้าไหม','กระดาษ','ฝ้าย','ยางแข็ง','พอลิเอทิลีน','PVC','เทฟลอน'], x0=30, x1=W-30, y=H*0.5, bw=(x1-x0)/items.length;
-  const gr=g.createLinearGradient(x0,0,x1,0); gr.addColorStop(0,'rgba(239,68,68,.55)'); gr.addColorStop(0.5,'rgba(100,116,139,.25)'); gr.addColorStop(1,'rgba(59,130,246,.55)'); g.fillStyle=gr; g.fillRect(x0,y-22,x1-x0,44);
+  const gr=g.createLinearGradient(x0,0,x1,0); gr.addColorStop(0,'rgba(59,130,246,.55)'); gr.addColorStop(0.5,'rgba(100,116,139,.25)'); gr.addColorStop(1,'rgba(239,68,68,.55)'); g.fillStyle=gr; g.fillRect(x0,y-22,x1-x0,44);
   items.forEach((t,i)=>{ const cx=x0+bw*(i+0.5); g.fillStyle='#e2e8f0'; g.font=`bold ${Math.max(9,Math.min(13,bw/4.2))}px IBM Plex Sans Thai`; g.textAlign='center'; g.fillText(t,cx,y+5); if(i) { g.strokeStyle='rgba(226,232,240,.25)'; g.beginPath(); g.moveTo(x0+bw*i,y-22); g.lineTo(x0+bw*i,y+22); g.stroke(); } });
-  g.font='bold 13px IBM Plex Sans Thai'; g.textAlign='left'; g.fillStyle='#fca5a5'; g.fillText('＋ เสียอิเล็กตรอนง่าย',x0,y-34); g.textAlign='right'; g.fillStyle='#93c5fd'; g.fillText('รับอิเล็กตรอนง่าย －',x1,y-34);
+  g.font='bold 13px IBM Plex Sans Thai'; g.textAlign='left'; g.fillStyle='#93c5fd'; g.fillText('＋ เสียอิเล็กตรอนง่าย',x0,y-34); g.textAlign='right'; g.fillStyle='#fca5a5'; g.fillText('รับอิเล็กตรอนง่าย －',x1,y-34);
   const bx=(i)=>x0+bw*(i+0.5); g.fillStyle='#94a3b8'; g.font='11px IBM Plex Sans Thai'; g.textAlign='center';
-  arr(g,bx(0),y+40,bx(4)-10,y+40,'#fca5a5',1.5); g.fillText('แก้ว + ผ้าไหม → e⁻ ไปที่ผ้าไหม · แก้วเป็น +',(bx(0)+bx(4))/2,y+58);
-  arr(g,bx(3),y+78,bx(9)-10,y+78,'#93c5fd',1.5); g.fillText('ผ้าขนสัตว์ + PVC → e⁻ ไปที่ PVC · PVC เป็น −',(bx(3)+bx(9))/2,y+94); }
+  arr(g,bx(0),y+40,bx(4)-10,y+40,'#93c5fd',1.5); g.fillText('แก้ว + ผ้าไหม → e⁻ ไปที่ผ้าไหม · แก้วเป็น +',(bx(0)+bx(4))/2,y+58);
+  arr(g,bx(3),y+78,bx(9)-10,y+78,'#fca5a5',1.5); g.fillText('ผ้าขนสัตว์ + PVC → e⁻ ไปที่ PVC · PVC เป็น −',(bx(3)+bx(9))/2,y+94); }
 /* อิเล็กโทรสโคปแบบย่อสำหรับภาพทฤษฎี */
 function miniES(g,cx,by,s,o){ const X=x=>cx+x*s, Y=y=>by-y*s;
   g.strokeStyle='#8a94a6'; g.lineWidth=2; g.strokeRect(X(-3.2),Y(9),6.4*s,9*s); g.fillStyle='#b8863b'; g.fillRect(X(-0.15),Y(13),0.3*s,9*s); g.fillStyle='#d4a24c'; g.fillRect(X(-1.8),Y(13.3),3.6*s,0.35*s);
@@ -806,7 +891,7 @@ function miniES(g,cx,by,s,o){ const X=x=>cx+x*s, Y=y=>by-y*s;
   if(o.leaf) [-1,1].forEach(sd=>{ for(let i=0;i<o.leaf.n;i++){ const t=1.2+i*1.1; signGlyph(g,X(sd*Math.sin(th)*t)+sd*8,Y(4-Math.cos(th)*t),o.leaf.sg,4.5); } });
   if(o.body) o.body.forEach(([x,y,sg])=>signGlyph(g,X(x),Y(y),sg,4.5));
   if(o.rod){ g.fillStyle='#cbd5e1'; g.fillRect(X(2.4),Y(13.9),5*s,1.2*s); for(let i=0;i<3;i++) signGlyph(g,X(3.1+i*1.3),Y(15.6),o.rod,4.5); }
-  if(o.finger){ g.fillStyle='#e8b894'; g.fillRect(X(-1.5),Y(18.5),1*s,5*s); if(o.eUp!==undefined){ arr(g,X(-2.3),Y(o.eUp?14.5:18),X(-2.3),Y(o.eUp?18:14.5),'#60a5fa',1.6); g.fillStyle='#93c5fd'; g.font='10px IBM Plex Sans Thai'; g.textAlign='right'; g.fillText('e⁻',X(-2.6),Y(16.5)); } }
+  if(o.finger){ g.fillStyle='#e8b894'; g.fillRect(X(-1.5),Y(18.5),1*s,5*s); if(o.eUp!==undefined){ arr(g,X(-2.3),Y(o.eUp?14.5:18),X(-2.3),Y(o.eUp?18:14.5),'#f87171',1.6); g.fillStyle='#fca5a5'; g.font='10px IBM Plex Sans Thai'; g.textAlign='right'; g.fillText('e⁻',X(-2.6),Y(16.5)); } }
   g.fillStyle='#e2e8f0'; g.font='bold 11px IBM Plex Sans Thai'; g.textAlign='center'; o.title.split('\n').forEach((t,i)=>g.fillText(t,cx,by+15+i*14)); }
 function drawTheory1(){ const p=prep('theoryCanvas1'); if(!p) return; const {g,W,H}=p; const cw=W/4, s=Math.min(cw/12,(H-50)/19), by=H-36;
   miniES(g,cw*0.45,by,s,{rod:-1,cap:[1,1,1],leaf:{n:2,sg:-1},th:28,title:'① นำแท่ง − เข้าใกล้\nแผ่นโลหะกาง'});
@@ -816,7 +901,7 @@ function drawTheory1(){ const p=prep('theoryCanvas1'); if(!p) return; const {g,W
 function drawTheory2(){ const p=prep('theoryCanvas2'); if(!p) return; const {g,W,H}=p; const cw=W/3, s=Math.min(cw/12,(H-50)/19), by=H-36;
   miniES(g,cw*0.42,by,s,{rod:-1,cap:[],th:0,title:'① ถูแท่งจนมีประจุ −\nอิเล็กโทรสโคปเป็นกลาง'});
   const X=x=>cw*1.42+x*s, Y=y=>by-y*s; miniES(g,cw*1.42,by,s,{cap:[-1],leaf:{n:1,sg:-1},th:24,title:'② แตะแท่งที่จาน\ne⁻ บางส่วนย้ายเข้าจาน'});
-  g.fillStyle='#cbd5e1'; g.fillRect(X(1.8),Y(13.9),5*s,1.2*s); signGlyph(g,X(3.6),Y(15.6),-1,4.5); signGlyph(g,X(5),Y(15.6),-1,4.5); arr(g,X(3.6),Y(12.4),X(1.4),Y(12.4),'#60a5fa',1.6); g.fillStyle='#93c5fd'; g.font='10px IBM Plex Sans Thai'; g.textAlign='center'; g.fillText('e⁻',X(2.5),Y(11.2));
+  g.fillStyle='#cbd5e1'; g.fillRect(X(1.8),Y(13.9),5*s,1.2*s); signGlyph(g,X(3.6),Y(15.6),-1,4.5); signGlyph(g,X(5),Y(15.6),-1,4.5); arr(g,X(3.6),Y(12.4),X(1.4),Y(12.4),'#f87171',1.6); g.fillStyle='#fca5a5'; g.font='10px IBM Plex Sans Thai'; g.textAlign='center'; g.fillText('e⁻',X(2.5),Y(11.2));
   miniES(g,cw*2.42,by,s,{cap:[-1],leaf:{n:1,sg:-1},th:20,body:[[0.4,9.5,-1]],title:'③ ถอยแท่งออก\nยังมีประจุ − (ชนิดเดียวกับแท่ง)'}); }
 function drawTheoryAll(){ drawTheory0(); drawTheory1(); drawTheory2(); }
 
@@ -832,6 +917,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   ['in-d','in-th'].forEach(id=>$(id).addEventListener('keydown',e=>{ if(e.key==='Enter') recordA(); }));
   $('cbQ').addEventListener('change',drawAll);
   window.addEventListener('resize',()=>{ resizeAll(); drawAll(); if($('tab-theory').classList.contains('active')) drawTheoryAll(); });
+  $('gndNote').textContent=GTOOL[gndTool].note; $('btnGround').textContent=GTOOL[gndTool].on;
   init3D(); resizeAll(); setMode('manual'); setD(30); renderTables(); drawGraph(); drawTheoryAll();
   if(!renderer){ let last=performance.now(); setInterval(()=>{ const now=performance.now(); step(Math.min(0.05,(now-last)/1000)); last=now; drawDiag(); updateHint(); },33); }
 });
