@@ -49,7 +49,7 @@
   function hintEl(){ if(CFG.hint) return $(CFG.hint); return document.getElementById('hint') || document.getElementById('guideBody') || $('.guide'); }
   function sources(){
     if(!CFG.move) return Array.prototype.slice.call(panel.children);
-    var out=[]; CFG.move.forEach(function(sel){ Array.prototype.slice.call(document.querySelectorAll(sel)).forEach(function(el){ if(out.indexOf(el)<0 && !out.some(function(o){ return o.contains(el); })) out.push(el); }); });
+    var out=[]; CFG.move.forEach(function(sel){ Array.prototype.slice.call(document.querySelectorAll(sel)).forEach(function(el){ if(out.indexOf(el)<0 && !(sheet && (el===sheet || el.contains(sheet) || sheet.contains(el))) && !out.some(function(o){ return o.contains(el); })) out.push(el); }); });
     return out; }
 
   function build(){

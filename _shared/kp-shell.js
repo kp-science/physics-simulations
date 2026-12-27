@@ -6,7 +6,9 @@
    แลปที่โครงต่าง: window.KP_SHELL={main:'.sim-left', panel:'.sim-right', view:'#id'} · ไม่ใช้: KP_SHELL=false · ปิดเพื่อเทียบ ?full=0
    แลปหลายฐาน/จัดเอง: KP_SHELL={pane:'.exp-panel' (กล่องของแต่ละฐาน), view:'.canvas-wrap', top:'แถบเลือกฐาน เหนือภาพ', bars:'แถบใต้ภาพเต็มความกว้าง', row:'ของที่เรียงต่อกันในแถวใต้ภาพ', hint:'.hint-box'}
      → ลำดับใต้ภาพตามลำดับใน selector · ของที่ไม่ได้ระบุทั้งหมดอยู่ในลิ้นชัก · สลับฐานแล้วจัดใหม่ให้เอง (ใช้ใน VPL01 1 43 · VPL02 38 42 43)
-   แลปที่มี KP_FULL (13 35 60 108) ใช้ kp-full.js แทน · เบราว์เซอร์อัตโนมัติ (สคริปต์ถ่ายภาพ) ได้หน้าเดิม */
+   แลปที่มี KP_FULL (13 35 60 108) ใช้ kp-full.js แทน · เบราว์เซอร์อัตโนมัติ (สคริปต์ถ่ายภาพ) ได้หน้าเดิม 
+   ตัวเลือกหลักที่ยังอยู่แต่ในลิ้นชัก (กลุ่มปุ่มที่มีอันหนึ่ง active) → กล่องเลือก #kpxSel ใต้ภาพ ส่งต่อไปกดปุ่มจริง · ไม่ขึ้นซ้ำถ้ามีปุ่มเดียวกันใต้ภาพแล้ว · ปิดรายแลป KP_SHELL={sel:false}
+   */
 (function(){
   'use strict';
   var C = window.KP_SHELL || {}, D = document, B = D.body, tab = D.getElementById('tab-sim');
@@ -69,7 +71,9 @@
     'body.kpx .kpx-main>.rec-form{padding:7px 12px}body.kpx .kpx-main>.rec-form .rf-head{display:none}body.kpx .kpx-main>.rec-form .rf-row{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}body.kpx .kpx-main>.rec-form .rf-f{display:flex;flex-direction:row;align-items:center;gap:8px;flex:0 1 auto;width:auto;padding:2px 0;border:0;background:none}body.kpx .kpx-main>.rec-form .rf-f small{display:none}body.kpx .kpx-main>.rec-form input[readonly]{min-width:150px}body.kpx .kpx-main>.rec-form .rf-btn{margin-left:auto;width:auto;min-height:42px;height:auto;align-self:center}body.kpx .kpx-main>.rec-form .rf-msg:empty{display:none}body.kpx .kpx-main:has(>.rec-form .rf-btn)>.actbar>#ab-rec{display:none!important}body.kpx .kpx-main>.actbar{padding:7px 9px}body.kpx .kpx-main>.status-line{padding:5px 11px}' +
     'body:not(.kpx) #kpxMain,body:not(.kpx) #kpxPanel{display:none}#kpxMain>.kpx-view{width:100%!important;margin:0!important;position:relative}#kpxMain>*{box-sizing:border-box;width:auto;max-width:none!important}#kpxPanel>*{box-sizing:border-box;width:100%!important;max-width:none!important;min-width:0!important;max-height:none!important;margin:0 0 10px!important}#kpxPanel [class*=grid]{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))!important}#kpxPanel>[class*=grid],#kpxPanel>div>[class*=grid]:has(canvas,table){display:block!important}#kpxPanel canvas{max-width:100%}#kpxPanel table{max-width:100%;font-size:.8rem}' +
     '#kpxRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}#kpxRow>*{flex:0 1 auto;box-sizing:border-box;width:auto!important;margin:0!important}' +
-    '#kpxBack{margin-left:auto}body.kpx-na #kpxBack{display:none}';
+    'body.kpx .kpx-diag>.diag-head{font-size:0!important;flex-shrink:0;padding-top:4px;padding-bottom:4px}body.kpx .kpx-diag>.diag-head>*{font-size:.86rem}body.kpx .kpx-diag>.diag-head>#diagNote{display:none}#kpxPick #kpxSel{display:contents}' +
+    '#kpxSel{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;grid-column:1/-1}body:not(.kpx) #kpxSel{display:none}#kpxSel label{display:flex;align-items:center;gap:8px;min-width:0;font:600 .88rem/1.2 ' + F + ';color:#b6c2d3}#kpxSel span{white-space:nowrap}#kpxSel select{min-height:40px;max-width:260px;padding:6px 10px;border-radius:9px;border:1.5px solid #38bdf8;background:#13203a;color:#e2e8f0;font:700 .92rem/1.2 ' + F + ';cursor:pointer}' +
+    'body.kpx .kpx-tight>.actbar{padding-top:5px;padding-bottom:5px}#kpxBack{margin-left:auto}body.kpx-na #kpxBack{display:none}';
   D.head.appendChild(st);
 
   var on = false, classic = false, hold = 0, sec = '', mark = null, gridKey = '', hintEl = D.getElementById('hint') || D.getElementById('hintBox') || (auto ? [].filter.call(tab.querySelectorAll('#stepHint,.hint-box'), function(h){ return h.offsetHeight > 0; })[0] : panel.querySelector('.hint-box'));
@@ -134,8 +138,41 @@
     taken.forEach(function(q){ if (!auto && !q.s.querySelector('button:not(.kpe-st),input,select,.lcd,.readout-grid')) q.s.classList.add('kpx-hollow'); });
     if (taken.length) view.after(pick);
   }
-  function putBack(){ taken.forEach(function(q){ if (q.m.parentNode) q.m.replaceWith(q.g); q.s.classList.remove('kpx-hollow'); }); taken = []; pick.textContent = ''; pick.remove(); }
+  function outForm(){ var f = !rf && diag && main.classList.contains('kpx-duo') && diag.querySelector('.rec-form'); if (!f) return; rf = { e: f, m: D.createComment('kpx') }; f.before(rf.m); diag.after(f); size(); }
+  var rf = null;   /* ช่องบันทึกที่อยู่ในกล่องแผนภาพ → ย้ายมาเป็นแถวเต็มใต้ภาพ */
+  function putBack(){ taken.forEach(function(q){ if (q.m.parentNode) q.m.replaceWith(q.g); q.s.classList.remove('kpx-hollow'); }); taken = []; pick.textContent = ''; pick.remove(); if (rf) { rf.m.replaceWith(rf.e); rf = null; } }
   function syncPick(){ taken.forEach(function(q){ var h = /(^|\s)hidden(\s|$)/.test(q.s.className) || q.s.style.display === 'none' || q.s.hidden || getComputedStyle(q.g).display === 'none'; if (q.w.hidden !== h) q.w.hidden = h; }); }
+
+  /* ── ตัวเลือกหลักที่ยังอยู่แต่ในแผง (วัสดุ · เลเซอร์ · รูปแบบวงจร · ตอนการทดลอง …) → กล่องเลือกแถวเดียวใต้ภาพ ส่งต่อไปกดปุ่มจริง ── */
+  var selRow = el('div', 'kpxSel'), sels = [], selKey = '';
+  function txt(b){ return [].map.call(b.childNodes, function(c){ return c.textContent.trim(); }).filter(Boolean).join(' ').replace(/\s+/g, ' '); }
+  function off(e){ for (var q = e; q && q !== panel; q = q.parentElement) if (getComputedStyle(q).display === 'none' && !(q.parentElement && q.parentElement.closest('.kpe-fold'))) return true; return false; }
+  function core(t){ return (nrm(t).match(/[\p{L}\p{M}]{3,}/u) || [''])[0].slice(0, 6); }
+  function groups(){
+    if (C.sel === false || C.pane) return [];
+    var act = [].filter.call(main.querySelectorAll('button'), function(b){ return shownE(b) && !b.closest('.viewbtns,#kpxTop,.rec-form,#kpxSel'); }).map(function(b){ return b.textContent; }), out = [], seen = [], bar = window.__kpBar && __kpBar.items ? __kpBar.items().map(function(q){ return q.b; }) : [];   /* bar = ปุ่มที่แลปวาดเองใน #kpCbar */
+    [].forEach.call(panel.querySelectorAll('button.active,button.on,button.sel,button.selected'), function(b){
+      var g = b.parentElement; if (seen.indexOf(g) >= 0) return; seen.push(g);
+      var bs = [].filter.call(g.children, function(q){ return q.tagName === 'BUTTON'; }), s = b.closest('.panel-section') || g.parentElement, all = bs.map(function(q){ return q.textContent; }).join(' ');
+      if (bs.length < 2 || bs.length > 14 || b.closest('table,.kpe-pin') || /^(meter|spd|speed|zoom|log|graph|view|gr|xBtns|pred|mark|tab|rec|fps|show|vec)/i.test(g.id) || bs.filter(function(q){ return bar.indexOf(q) >= 0; }).length > 1 || /อัตโนมัติ|Auto|เอง\s*\(|บันทึกเอง|วัดค่าเอง|CSV|เฉลย|×\d/.test(all) || !/^mode/i.test(g.id || g.className) && /โหมด|ตาราง|กราฟ|ทาย|เฉลย|ตรวจ|แบบจำลอง|มุมมอง|แสดง|เครื่องมือวัด/.test(title(s))) return;
+      if (bs.filter(function(q){ return q.classList.contains(b.className.match(/\b(active|on|sel|selected)\b/)[0]); }).length > 1 || off(g)) return;   /* เลือกได้หลายอันพร้อมกัน ไม่ใช่ตัวเลือก */
+      var hit = bs.filter(function(q){ var t = nrm(q.textContent); return act.some(function(a){ a = nrm(a); return a && same(t, a); }); }).length, c = core(b.textContent), num = (b.textContent.match(/\d[\d.]*/) || [''])[0];
+      if (hit >= Math.min(2, bs.length) || act.some(function(a){ return c ? nrm(a).indexOf(c) >= 0 : num && (a.match(/\d[\d.]*/g) || []).indexOf(num) >= 0; })) return;
+      var tt = s.querySelector('.panel-title,h3,h4'), pv = g.previousElementSibling, nm = pv && pv !== tt && pv.tagName !== 'BUTTON' && !pv.querySelector('button,input,select,canvas') ? pv.textContent : ''; if (!nm.trim() || nm.trim().length > 40) nm = tt && !out.some(function(o){ return o.s === s; }) ? tt.textContent : '';
+      nm = nm.replace(/[(·—:].*$/, '').replace(/[\s+]+$/, '').trim(); if (nm.length > 34) nm = nm.slice(0, 34).replace(/\s\S*$/, ''); out.push({ s: s, g: g, bs: bs, nm: nrm(nm) ? nm : '' });
+    });
+    return out;
+  }
+  function cur(o){ for (var i = 0; i < o.bs.length; i++) if (/\b(active|on|sel|selected)\b/.test(o.bs[i].className)) return i; return -1; }
+  function syncSel(){
+    if (!on) return; var G = groups(), key = G.map(function(o){ return o.nm + '|' + o.bs.map(function(b){ return txt(b) + (b.disabled ? '-' : ''); }).join('|'); }).join('#');
+    if (key !== selKey) { selKey = key; selRow.textContent = ''; sels = G.map(function(o){ var l = D.createElement('label'), n = D.createElement('span'), q = D.createElement('select'); n.textContent = o.nm; n.hidden = !o.nm; q.setAttribute('aria-label', o.nm || 'เลือก'); o.bs.forEach(function(b, i){ var p = D.createElement('option'); p.value = i; p.textContent = txt(b); p.disabled = b.disabled; q.appendChild(p); });
+        q.addEventListener('change', function(){ var b = o.bs[+q.value]; if (b) b.click(); setTimeout(function(){ syncSel(); size(); }, 80); }); l.append(n, q); selRow.appendChild(l); o.q = q; return o; });
+      if (!G.length) selRow.remove(); size(); }
+    if (G.length) { var inP = pick.parentNode && pick.offsetWidth > 0; if (inP ? selRow.parentNode !== pick : selRow.parentNode !== main) { if (inP) pick.appendChild(selRow); else if (diag && main.classList.contains('kpx-duo')) (diag.compareDocumentPosition(view) & 4 ? view : diag).after(selRow); else view.after(selRow); size(); } }
+    sels.forEach(function(o, i){ o.bs = G[i].bs; });   /* แลปที่วาดปุ่มใหม่ทุกครั้ง → ชี้ไปปุ่มชุดล่าสุด */
+    sels.forEach(function(o){ var i = cur(o); if (D.activeElement !== o.q && +o.q.value !== i || o.q.value === '') o.q.value = i; });
+  }
 
   /* ── เมนู ── */
   function tabs(){ return [].filter.call(D.querySelectorAll('nav button[onclick*="showTab("]'), function(b){ return !/showTab\(\s*['"]sim['"]/.test(b.getAttribute('onclick')); }); }
@@ -173,7 +210,13 @@
   function setV(v){ main.style.setProperty('--kpxV', v + 'px'); }
   function size(){ var v = Math.max(280, Math.round(innerHeight * .42)); setV(v); main.classList.remove('kpx-tight'); gridKey = ''; gridRows();
     if (!main.classList.contains('kpx-grid')) { var ov = main.scrollHeight - main.clientHeight; if (ov > 2) setV(Math.max(230, v - ov)); main.classList.toggle('kpx-tight', ov > 2 && main.scrollHeight - main.clientHeight > 2); }   /* ของใต้ภาพเยอะ → ย่อภาพให้ปุ่มทุกปุ่มอยู่ในจอ */
-    window.dispatchEvent(new Event('resize')); }
+    window.dispatchEvent(new Event('resize')); clearTimeout(fdT); fdT = setTimeout(fitDiag, 220); }
+  /* แผนภาพข้างภาพสูงเกินช่อง → ย่อตามสัดส่วนให้เห็นครบโดยไม่ต้องเลื่อน (เฉพาะแผนภาพที่สูงตามความกว้าง) */
+  var fdT = 0, fdK = '';
+  function fitDiag(){ if (!on || !diag || !main.classList.contains('kpx-duo')) return; var k = diag.offsetWidth + 'x' + diag.clientHeight; if (k === fdK) return; fdK = k;
+    function pad(v){ diag.style.paddingLeft = diag.style.paddingRight = v; window.dispatchEvent(new Event('resize')); } pad('');
+    setTimeout(function(){ var ov = diag.scrollHeight - diag.clientHeight; if (ov < 6) return; pad(Math.min(diag.offsetWidth * .2, ov * .56 + 8) + 'px');
+      setTimeout(function(){ if (ov - (diag.scrollHeight - diag.clientHeight) < ov * .5) pad(''); }, 200); }, 120); }
   /* บางแลปตั้งขนาดภาพเองหลังเราจัดหน้า → ภาพยืด: ขยับกล่องเล็กน้อย ให้ตัวจับขนาดของแลปทำงานใหม่ */
   function fixRatio(){
     var bad = [].some.call(view.querySelectorAll('canvas'), function(c){ return c.offsetHeight > 150 && c.width > 50 && Math.abs(c.width / c.height / (c.offsetWidth / c.offsetHeight) - 1) > .03; });
@@ -190,7 +233,7 @@
     paint(); size(); setTimeout(size, 250); setTimeout(function(){ if (!sec) n0 = null; }, 400); btnN = -1; [500, 1500, 3000].forEach(function(t){ setTimeout(function(){ if (!on) return; regather(); fixRatio(); }, t); });
   }
   function leave(){
-    if (!on) return; on = false; sec = ''; putBack(); if (auto) setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 300); ['kpx', 'kpx-open', 'kpx-menu'].forEach(function(c){ B.classList.remove(c); }); main.classList.remove('kpx-duo', 'kpx-grid'); if (diag) diag.classList.remove('kpx-diag'); main.style.gridTemplateRows = main.style.alignContent = '';
+    if (!on) return; on = false; sec = ''; putBack(); selKey = ''; sels = []; selRow.remove(); if (auto) setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 300); ['kpx', 'kpx-open', 'kpx-menu'].forEach(function(c){ B.classList.remove(c); }); main.classList.remove('kpx-duo', 'kpx-grid'); if (diag) { diag.classList.remove('kpx-diag'); diag.style.paddingLeft = diag.style.paddingRight = ''; fdK = ''; } main.style.gridTemplateRows = main.style.alignContent = '';
     if (mark && mark.parentNode) { var g = top_.querySelector('.kpgoal'); if (g) mark.replaceWith(g); else mark.remove(); } mark = null;
     if (auto) decompose(); window.dispatchEvent(new Event('resize'));
   }
@@ -200,7 +243,7 @@
       if (getComputedStyle(hintEl).display === 'none' || /(^|\s)hidden(\s|$)/.test(hintEl.className) || /^[^ก-๙A-Za-z]*(เคล็ดลับ|คำใบ้|เฉลย|ข้อมูลเฉลย)/.test(t)) t = '';   /* กล่องที่แลปซ่อนไว้ (เช่นเฉลย) หรือไม่ใช่ขั้นตอน → ไม่แสดง */
       if (!t) hint._h = hint.textContent = '';
       var c = (t ? 'show ' : '') + (/\bwarn\b/.test(hintEl.className) ? 'warn' : /\bok\b/.test(hintEl.className) ? 'ok' : ''); if (hint.className !== c) hint.className = c; }
-    syncPick(); paintTools(); gridRows();
+    syncPick(); syncSel(); paintTools(); gridRows(); outForm();
   }
   function fits(){ return !classic && innerWidth > 900 && Date.now() > hold && !B.classList.contains('kp-m-on') && !D.getElementById('kplm-tip') && (!tab.classList.contains('tab-section') || tab.classList.contains('active')); }
   function tick(){ if (D.hidden) return; B.classList.toggle('kpx-na', innerWidth <= 900 || B.classList.contains('kp-m-on')); if (fits()) { if (on) { swap(); paint(); } else enter(); } else leave(); }

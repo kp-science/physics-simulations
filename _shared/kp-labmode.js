@@ -26,6 +26,30 @@
     /* 🖼 ภาพเต็มหน้า ไม่มีแผงข้าง (kp-shell.js) — ซ่อนหน้าแบบเดิมไว้ชั่วครู่ ไม่ให้เห็นแวบหนึ่ง */
     if (window.KP_SHELL !== false && !window.KP_FULL && !navigator.webdriver && innerWidth > 900 && document.getElementById('tab-sim')) { var w = document.createElement('style'); w.textContent = 'body.kpx-wait>*{opacity:0;animation:kpxW 0s 1.5s forwards}@keyframes kpxW{to{opacity:1}}'; document.head.appendChild(w); document.body.classList.add('kpx-wait'); }
     var x = document.createElement('script'); x.src = src.replace('kp-labmode.js', 'kp-shell.js'); x.onerror = function(){ document.body.classList.remove('kpx-wait'); }; document.head.appendChild(x); })();   /* 🎯 แถบเป้าหมายของแลป */
+  /* 🖱 หน้าที่ยังเลื่อนได้: หมุนล้อบนภาพ = เลื่อนหน้า (ไม่ติดภาพ) · Ctrl/⌘ + ล้อ หรือถ่างนิ้วบนแทร็กแพด = ซูมภาพ · หน้าเต็มที่พอดีจอ ล้อ = ซูมเหมือนเดิม */
+  (function(){ var tip = null, tm = 0;
+    window.addEventListener('wheel', function(e){
+      if (e.ctrlKey || e.metaKey || !e.target.closest || document.body.classList.contains('kpf')) return;
+      var c = e.target.closest('canvas,svg,#view3d,.view3d,.canvas-wrap,.scene-wrap'); if (!c || !c.closest('#tab-sim,.kpx-main')) return;
+      var sc = document.body.classList.contains('kpx') ? document.querySelector('.kpx-main') : document.scrollingElement; if (!sc || sc.scrollHeight - sc.clientHeight < 8) return;
+      e.stopImmediatePropagation();
+      if (!tip) { tip = document.createElement('div'); tip.style.cssText = 'position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:9000;padding:7px 14px;border-radius:9px;background:rgba(6,9,15,.9);border:1px solid #38bdf8;color:#e0f2fe;font:600 .88rem/1.4 "IBM Plex Sans Thai",sans-serif;pointer-events:none;transition:opacity .3s'; tip.textContent = 'ซูมภาพ: กด ' + (/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl') + ' ค้างแล้วหมุนล้อ'; tip._n = 0; }
+      if (tip._n < 3 && !tm) { tip._n++; document.body.appendChild(tip); tip.style.opacity = 1; tm = setTimeout(function(){ tip.style.opacity = 0; setTimeout(function(){ tm = 0; tip.remove(); }, 8000); }, 1800); }
+    }, { capture: true, passive: true });
+  })();
+  /* 👆 จอสัมผัส: ภาพกินเกือบเต็มจอจนไม่เหลือที่ให้ปัดเลื่อนหน้า → ปุ่ม ▲ ▼ ที่ขอบขวา */
+  (function(){ if (!('ontouchstart' in window || navigator.maxTouchPoints > 0) || navigator.webdriver) return; var box = null;
+    function go(d){ window.scrollBy({ top: d * innerHeight * .7, behavior: 'smooth' }); }
+    function chk(){ if (document.hidden) return; var B = document.body, sc = document.scrollingElement, big = false;
+      if (!B.classList.contains('kpx') && !B.classList.contains('kpf') && !document.getElementById('kplm-tip') && sc.scrollHeight - innerHeight > 60 && !document.querySelector('#kpSheet.open'))
+{ var w = {}; [].forEach.call(document.querySelectorAll('#tab-sim canvas'), function(c){ var r = c.getBoundingClientRect(); if (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) > innerHeight * .62) w[Math.round(r.left / 40)] = r.width; }); var t = 0; for (var k in w) t += w[k]; big = t > innerWidth * .8;
+          if (!big) { var free = 0; for (var y = 60; y < innerHeight; y += 12) { var e = document.elementFromPoint(innerWidth / 2, y); if (!e || e.closest('#kpMBar,.kp-topbar,#kpScr,#kpStart')) continue; if (!(e.tagName === 'CANVAS' && getComputedStyle(e).touchAction !== 'auto' || e.closest('#view3d,.view3d'))) free += 12; } big = free < 120; } }   /* ภาพ + แผนภาพที่วางข้างกันนับรวม */
+      if (big && !box) { box = document.createElement('div'); box.id = 'kpScr'; box.style.cssText = 'position:fixed;right:6px;top:50%;transform:translateY(-50%);z-index:800;display:flex;flex-direction:column;gap:8px';
+        [['▲', -1, 'เลื่อนหน้าขึ้น'], ['▼', 1, 'เลื่อนหน้าลง']].forEach(function(x){ var b = document.createElement('button'); b.type = 'button'; b.textContent = x[0]; b.setAttribute('aria-label', x[2]); b.style.cssText = 'width:44px;height:44px;border-radius:50%;border:1px solid #38bdf8;background:rgba(13,20,36,.82);color:#e0f2fe;font-size:1rem;padding:0'; b.addEventListener('click', function(){ go(x[1]); }); box.appendChild(b); }); }
+      if (box) { if (big) { if (!box.isConnected) B.appendChild(box); box.firstChild.style.visibility = scrollY > 20 ? '' : 'hidden'; box.lastChild.style.visibility = scrollY + innerHeight < sc.scrollHeight - 20 ? '' : 'hidden'; } else box.remove(); }
+    }
+    setInterval(chk, 400); addEventListener('scroll', chk, { passive: true });
+  })();
   var AUTO_RE = /\b\w*Mode\w*\(\s*['"]auto['"]/;
 
   /* ── สมาชิก = ล็อกอินแล้ว และไม่ถูกบล็อก ── */
