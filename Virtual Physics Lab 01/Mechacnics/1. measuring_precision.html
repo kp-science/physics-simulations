@@ -426,15 +426,19 @@ function showTab(name, btn) {
 // ============================================================
 // RESIZE
 // ============================================================
+let resized = false;
 function resize() {
   const rp   = document.getElementById('right-panel');
   const sw   = document.getElementById('scene-wrap');
   const ra   = document.getElementById('ruler-area');
-  const W    = rp.clientWidth;
+  const full = document.body.classList.contains('kpx');   // หน้าเต็ม (kp-shell.js): ภาพสูงตามที่ว่าง
+  const W    = full ? sw.clientWidth : rp.clientWidth;
   const totH = rp.clientHeight;
 
   // scene: 38% of right panel height (shorter = closer to ruler)
-  const sceneH = Math.round(totH * 0.38);
+  const sceneH = full ? sw.clientHeight : Math.round(totH * 0.38);
+  if (!W || !sceneH) return;
+  const oldW = rulerCanvas.width;
   sceneCanvas.width  = W;
   sceneCanvas.height = sceneH;
   sw.style.height = sceneH + 'px';
@@ -444,8 +448,9 @@ function resize() {
   rulerCanvas.height = 80;
   ra.style.height = '80px';
 
-  // default ruler zero at 10% from left
-  rulerZeroX = Math.round(W * 0.10);
+  // ครั้งแรกวางขีด 0 ที่ 10% จากซ้าย · ครั้งต่อไปคงตำแหน่งที่ผู้เรียนวางไว้
+  rulerZeroX = resized ? rulerZeroX * W / oldW : Math.round(W * 0.10);
+  resized = true;
 
   drawScene();
   drawRuler();
@@ -465,7 +470,6 @@ function onRulerChange() {
   rulerIdx = parseInt(document.getElementById('sel-ruler').value);
   const rc = RULER_CFG[rulerIdx];
   document.getElementById('sigfig-pill').textContent = rc.sigfig;
-  document.getElementById('prec-label').textContent  = rc.prec;
   updateReadout();
   drawRuler();
 }
@@ -573,9 +577,8 @@ function drawScene() {
   }
 
   const obj = OBJECTS[objKey];
-  // scale object to fit scene width (max 65%)
-  const maxObjW = W * 0.65;
-  const pxPerCm = Math.min(maxObjW / obj.trueLen, H * 0.30);
+  // มาตราส่วนเดียวกับไม้บรรทัด → ความยาวที่อ่านได้ = ความยาวจริงของวัตถุ ไม่ขึ้นกับขนาดจอ
+  const pxPerCm = W / RULER_VISIBLE_CM;
   const objW = obj.trueLen * pxPerCm;
   const objX = (W - objW) / 2;
 
@@ -986,7 +989,7 @@ window.addEventListener('DOMContentLoaded', () => {
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../../kp-auth.js?v=20261227-6"></script>
+<script src="../../kp-auth.js?v=20261228"></script>
 
 <!-- KP Page Access Guard -->
 <script>
@@ -1004,7 +1007,18 @@ window.addEventListener('DOMContentLoaded', () => {
 
 <!-- KP Speed (ปุ่มปรับความเร็วการแสดงผล) -->
 <script src="../../_shared/kp-speed.js"></script>
-<script src="../../_shared/kp-goal.js?v=20261227-6"></script>
-<script src="../../_shared/kp-start.js?v=20261227-6"></script>
+<script src="../../_shared/kp-goal.js?v=20261228"></script>
+<script src="../../_shared/kp-start.js?v=20261228"></script>
+<!-- KP Shell: ภาพเต็มหน้า -->
+<style>
+body.kpx #scene-wrap{border:0!important;overflow:hidden}body.kpx #kpxMain>.kp-spd-bar{display:none!important}body.kpx #scene-wrap canvas,body.kpx #ruler-area canvas{position:absolute;left:0;top:0}
+body.kpx #ruler-area{margin-top:-7px!important}
+#kpxRow .ctrl-group{display:flex;align-items:center;gap:8px;padding:7px 10px}#kpxRow .ctrl-group label{margin:0;white-space:nowrap}#kpxRow .ctrl-group>div{margin:0!important}
+#kpxRow .sel{width:auto;margin:0}#kpxRow .trial-btns{flex-wrap:nowrap}
+#kpxRow .readout-box{display:flex;align-items:center;gap:10px;padding:7px 12px}#kpxRow .readout-hint{display:none}#kpxRow .readout-title,#kpxRow .readout-val{margin:0}
+#kpxRow #btn-save{margin-left:auto!important}
+</style>
+<script>window.KP_SHELL={view:'#scene-wrap', bars:'#ruler-area', row:'.ctrl-group,.readout-box,#btn-save'};</script>
+<script src="../../_shared/kp-shell.js?v=20261228"></script>
 </body>
 </html>

@@ -4,6 +4,8 @@
    · แผงข้างเปิดด้วยปุ่ม ⚙️ ตั้งค่า / 📋 ตาราง / 📈 กราฟ / 🎯 ตรวจคำตอบ → ภาพหดหลบให้ ไม่บังการทดลอง · Esc หรือกดปุ่มเดิมซ้ำ = ปิด
    · โหมดสอนทำแลป และแท็บวิธีทดลอง/ทฤษฎี ใช้หน้าแบบเดิม แล้วกลับมาเอง
    แลปที่โครงต่าง: window.KP_SHELL={main:'.sim-left', panel:'.sim-right', view:'#id'} · ไม่ใช้: KP_SHELL=false · ปิดเพื่อเทียบ ?full=0
+   แลปหลายฐาน/จัดเอง: KP_SHELL={pane:'.exp-panel' (กล่องของแต่ละฐาน), view:'.canvas-wrap', top:'แถบเลือกฐาน เหนือภาพ', bars:'แถบใต้ภาพเต็มความกว้าง', row:'ของที่เรียงต่อกันในแถวใต้ภาพ', hint:'.hint-box'}
+     → ลำดับใต้ภาพตามลำดับใน selector · ของที่ไม่ได้ระบุทั้งหมดอยู่ในลิ้นชัก · สลับฐานแล้วจัดใหม่ให้เอง (ใช้ใน VPL01 1 43 · VPL02 38 42 43)
    แลปที่มี KP_FULL (13 35 60 108) ใช้ kp-full.js แทน · เบราว์เซอร์อัตโนมัติ (สคริปต์ถ่ายภาพ) ได้หน้าเดิม */
 (function(){
   'use strict';
@@ -16,21 +18,35 @@
   var auto = !main || !panel || !view, parts = [], VQ = C.view || '#view3d,.view3d,.canvas-wrap,.canvas-box,.scene-wrap,#cvWrap';
   if (auto) {   /* แลปรุ่นเก่าที่โครงหน้าต่างกัน: สร้างกล่องภาพ + ลิ้นชักใหม่ แล้วย้ายของจริงเข้าไปตอนเปิดหน้าเต็ม (คืนที่เดิมตอนออก) */
     var fv = function(q){ return [].filter.call(tab.querySelectorAll(q), function(v){ return v.offsetHeight > 120 && v.querySelector('canvas,svg'); })[0]; }; view = !C.view && fv('#view3d,.view3d') || fv(VQ);
-    if (!view || tab.querySelector(MULTI) || /measurement-vernier/.test(location.pathname)) return done();   /* Lab 42: ภาพ 2D ขนาดคงที่ ตัวปรับอยู่ในแผง */
+    if (!view || !C.pane && tab.querySelector(MULTI)) return done();
     main = D.createElement('div'); main.id = 'kpxMain'; panel = D.createElement('div'); panel.id = 'kpxPanel'; tab.append(main, panel);
   } else while (view.parentElement !== main) view = view.parentElement;
   /* แบ่งของรอบ ๆ ภาพ: แถบเตี้ยกว้าง = ปุ่มใต้ภาพ · ที่เหลือ (แผง ตาราง กราฟ) = ลิ้นชัก */
+  var own = !!(C.pane || C.row || C.top), row = null, pane = null;
+  function paneNow(){ return C.pane ? [].filter.call(tab.querySelectorAll(C.pane), function(p){ return getComputedStyle(p).display !== 'none'; })[0] || pane : null; }
   function compose(){
     var dk = tab.querySelector('.kpe-dock'); if (dk) dk.remove();
-    var bars = [], rest = [], W = tab.offsetWidth;
+    var bars = [], rest = [], W = tab.offsetWidth, off = [];
+    if (own) {
+      pane = paneNow(); var S = pane || tab, nv = [].filter.call(S.querySelectorAll(C.view || VQ), function(v){ return v.querySelector('canvas,svg'); })[0];
+      if (nv && nv !== view) { view.classList.remove('kpx-view'); if (ro) { ro.unobserve(view); ro.observe(nv); } view = nv; } view.classList.add('kpx-view');
+      if (C.hint) { hintEl = S.querySelector(C.hint); hint.textContent = hint._h = hint.className = ''; } if (C.pane) off = [].filter.call(tab.querySelectorAll(C.pane), function(p){ return p !== pane; });
+    }
+    /* ของที่แลประบุเอง: เรียงตามลำดับใน selector */
+    function take(q){ var o = []; (q || '').split(',').forEach(function(x){ x = x.trim(); if (x) [].forEach.call(tab.querySelectorAll(x), function(e){ if (o.indexOf(e) < 0 && !e.contains(view) && !off.some(function(p){ return p.contains(e); })) o.push(e); }); }); return o; }
+    var T = own ? take(C.top) : [], R = own ? take(C.row) : []; if (own) bars = take(C.bars); var given = T.concat(R, bars);
     (function walk(e){ [].slice.call(e.children).forEach(function(c){
-      if (c === view || c === main || c === panel || /^(SCRIPT|STYLE)$/.test(c.tagName) || c.matches('#kpSheet,.kpgoal,.kplm-tbtn.x')) return;
+      if (c === view || c === main || c === panel || /^(SCRIPT|STYLE)$/.test(c.tagName) || c.matches('#kpSheet,.kpgoal,.kplm-tbtn.x') || off.indexOf(c) >= 0 || given.indexOf(c) >= 0) return;
       if (c.contains(view)) return walk(c);
-      (c.offsetHeight > 0 && c.offsetHeight < 112 && c.offsetWidth > W * .45 && c.querySelector('button,select,input') && !c.matches('.kp-spd-bar') || C.bars && c.matches(C.bars) ? bars : rest).push(c); }); })(tab);
+      (!own && c.offsetHeight > 0 && c.offsetHeight < 112 && c.offsetWidth > W * .45 && c.querySelector('button,select,input') && !c.matches('.kp-spd-bar') || !own && C.bars && c.matches(C.bars) ? bars : rest).push(c); }); })(tab);
     function put(c, to){ var m = D.createComment('kpx'); c.before(m); to.appendChild(c); parts.push([m, c]); }
-    put(view, main); bars.forEach(function(c){ put(c, main); }); rest.forEach(function(c){ put(c, panel); });
+    T.forEach(function(c){ put(c, main); c.classList.add('kpx-pre'); }); put(view, main); bars.forEach(function(c){ put(c, main); });
+    if (R.length) { row = row || el('div', 'kpxRow'); main.appendChild(row); R.forEach(function(c){ put(c, row); }); }
+    rest.forEach(function(c){ put(c, panel); });
   }
-  function decompose(){ var dk = tab.querySelector('.kpe-dock'); if (dk) dk.remove(); parts.reverse().forEach(function(q){ if (q[0].parentNode) q[0].replaceWith(q[1]); }); parts = []; }
+  function decompose(){ var dk = tab.querySelector('.kpe-dock'); if (dk) dk.remove(); parts.reverse().forEach(function(q){ if (q[0].parentNode) q[0].replaceWith(q[1]); q[1].classList.remove('kpx-pre'); }); parts = []; if (row) row.remove(); }
+  /* สลับฐานการทดลอง → คืนของฐานเดิม แล้วจัดของฐานใหม่ */
+  function swap(){ if (!on || !C.pane) return; var p = paneNow(); if (!p || p === pane) return; putBack(); decompose(); compose(); btnN = -1; n0 = null; tKey = ''; gridKey = ''; if (sec) open(''); paint(); regather(); size(); setTimeout(function(){ if (on) { size(); fixRatio(); } }, 300); }
 
   var F = '"IBM Plex Sans Thai",sans-serif', PW = 'min(380px,40vw)';
   var st = D.createElement('style'); st.id = 'kpx-css'; st.textContent =
@@ -52,6 +68,7 @@
     '#kpxPick{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;grid-column:1/-1}#kpxPick .pk{display:flex;align-items:center;gap:8px;min-width:0}#kpxPick .pk[hidden]{display:none}#kpxPick .pk>span{font:600 .88rem/1.2 ' + F + ';color:#b6c2d3;white-space:nowrap}#kpxPick .pk>div:not(.hidden){display:flex!important;flex-wrap:wrap;width:auto!important;margin:0!important;gap:5px}#kpxPick .pk.go button{background:#15803d!important;color:#fff!important;border:0!important;border-radius:9px!important;font-weight:700}#kpxPick .pk button{width:auto!important;flex:none!important;min-height:38px;margin:0!important;padding:6px 13px!important;font-size:.88rem!important}body.kpx .kpx-hollow{display:none!important}' +
     'body.kpx .kpx-main>.rec-form{padding:7px 12px}body.kpx .kpx-main>.rec-form .rf-head{display:none}body.kpx .kpx-main>.rec-form .rf-row{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}body.kpx .kpx-main>.rec-form .rf-f{display:flex;flex-direction:row;align-items:center;gap:8px;flex:0 1 auto;width:auto;padding:2px 0;border:0;background:none}body.kpx .kpx-main>.rec-form .rf-f small{display:none}body.kpx .kpx-main>.rec-form input[readonly]{min-width:150px}body.kpx .kpx-main>.rec-form .rf-btn{margin-left:auto;width:auto;min-height:42px;height:auto;align-self:center}body.kpx .kpx-main>.rec-form .rf-msg:empty{display:none}body.kpx .kpx-main:has(>.rec-form .rf-btn)>.actbar>#ab-rec{display:none!important}body.kpx .kpx-main>.actbar{padding:7px 9px}body.kpx .kpx-main>.status-line{padding:5px 11px}' +
     'body:not(.kpx) #kpxMain,body:not(.kpx) #kpxPanel{display:none}#kpxMain>.kpx-view{width:100%!important;margin:0!important;position:relative}#kpxMain>*{box-sizing:border-box;width:auto;max-width:none!important}#kpxPanel>*{box-sizing:border-box;width:100%!important;max-width:none!important;min-width:0!important;max-height:none!important;margin:0 0 10px!important}#kpxPanel [class*=grid]{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))!important}#kpxPanel>[class*=grid],#kpxPanel>div>[class*=grid]:has(canvas,table){display:block!important}#kpxPanel canvas{max-width:100%}#kpxPanel table{max-width:100%;font-size:.8rem}' +
+    '#kpxRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}#kpxRow>*{flex:0 1 auto;box-sizing:border-box;width:auto!important;margin:0!important}' +
     '#kpxBack{margin-left:auto}body.kpx-na #kpxBack{display:none}';
   D.head.appendChild(st);
 
@@ -170,7 +187,7 @@
 
   function enter(){
     if (on) return; on = true; window.scrollTo(0, 0); if (auto) compose(); isGrid = !auto && /grid/.test(getComputedStyle(main).display); main.classList.toggle('kpx-grid', isGrid); B.classList.add('kpx'); gridKey = ''; gather();
-    paint(); size(); setTimeout(size, 250); btnN = -1; [500, 1500, 3000].forEach(function(t){ setTimeout(function(){ if (!on) return; regather(); fixRatio(); }, t); });
+    paint(); size(); setTimeout(size, 250); setTimeout(function(){ if (!sec) n0 = null; }, 400); btnN = -1; [500, 1500, 3000].forEach(function(t){ setTimeout(function(){ if (!on) return; regather(); fixRatio(); }, t); });
   }
   function leave(){
     if (!on) return; on = false; sec = ''; putBack(); if (auto) setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 300); ['kpx', 'kpx-open', 'kpx-menu'].forEach(function(c){ B.classList.remove(c); }); main.classList.remove('kpx-duo', 'kpx-grid'); if (diag) diag.classList.remove('kpx-diag'); main.style.gridTemplateRows = main.style.alignContent = '';
@@ -186,11 +203,12 @@
     syncPick(); paintTools(); gridRows();
   }
   function fits(){ return !classic && innerWidth > 900 && Date.now() > hold && !B.classList.contains('kp-m-on') && !D.getElementById('kplm-tip') && (!tab.classList.contains('tab-section') || tab.classList.contains('active')); }
-  function tick(){ if (D.hidden) return; B.classList.toggle('kpx-na', innerWidth <= 900 || B.classList.contains('kp-m-on')); if (fits()) { if (on) paint(); else enter(); } else leave(); }
+  function tick(){ if (D.hidden) return; B.classList.toggle('kpx-na', innerWidth <= 900 || B.classList.contains('kp-m-on')); if (fits()) { if (on) { swap(); paint(); } else enter(); } else leave(); }
   new MutationObserver(function(m){ if (on && D.getElementById('kplm-tip')) leave(); }).observe(B, { childList: true });
   window.addEventListener('resize', function(e){ if (e.isTrusted) setTimeout(function(){ tick(); if (on) size(); }, 0); });
   /* กล่องภาพเปลี่ยนขนาดเมื่อไร (แถบล่างเพิ่ม/หาย) → บอกแลปให้วาดใหม่ให้พอดี */
-  var vk = ''; if (window.ResizeObserver) new ResizeObserver(function(){ if (!on) return; var k = view.clientWidth + 'x' + view.clientHeight; if (k !== vk) { vk = k; requestAnimationFrame(function(){ window.dispatchEvent(new Event('resize')); }); } }).observe(view);
+  var vk = '', ro = null; if (window.ResizeObserver) (ro = new ResizeObserver(function(){ if (!on) return; var k = view.clientWidth + 'x' + view.clientHeight; if (k !== vk) { vk = k; requestAnimationFrame(function(){ window.dispatchEvent(new Event('resize')); }); } })).observe(view);
+  if (C.pane) D.addEventListener('click', function(){ setTimeout(swap, 0); });
   window.KPShell = { open: open, enter: function(){ classic = false; tick(); }, leave: function(){ classic = true; leave(); }, on: function(){ return on; } };
   tick(); done(); setInterval(tick, 250); window.addEventListener('load', function(){ if (on) setTimeout(size, 100); });
 })();
