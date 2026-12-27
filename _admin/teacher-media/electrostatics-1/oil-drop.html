@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="th">
+<head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-2YTJBNHP6D"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-2YTJBNHP6D');
+</script>
+<meta name="robots" content="noindex, nofollow">
+<style id="kp-guard-css">body{visibility:hidden}</style>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เดโม หยดน้ำมันลอยนิ่ง</title>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* เดโมประกอบการสอน หัวข้อย่อย 1 ประจุไฟฟ้า (21 ธ.ค. 2569) วาดด้วยชุดเดียวกับภาพในเล่ม (kpfig.js + parts.js)
+   เงื่อนไขลอยนิ่ง [ออกแบบ]: แรงไฟฟ้าเท่าน้ำหนักเมื่อ ประจุ (n) × สนาม (ระดับ) = 12 จึงลอยนิ่งได้ที่ n = 1 2 3 4 6 */
+html,body{margin:0;height:100%;background:#FFFFFF;font-family:'Sarabun',Tahoma,sans-serif;color:#22201C}
+body{display:flex;flex-direction:column}
+#top{padding:12px 24px 0}
+#presets{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#presets .t{font-size:20px;font-weight:700;color:#8A8173;margin-right:6px}
+#presets button.on{background:#0F766E;color:#fff;border-color:#0F766E}
+#prob{font-size:24px;line-height:1.5;margin-top:10px;min-height:36px;max-width:1500px}
+#wrap{flex:1;position:relative;min-height:0}
+#c{position:absolute;left:0;top:0}
+#bar{display:flex;justify-content:center;gap:24px;padding:10px 16px 16px;flex-wrap:wrap;align-items:center}
+#note{font-size:20px;color:#8A8173}
+.grp{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:700}
+.val{min-width:120px;text-align:center;font-size:26px}
+button{font-family:inherit;font-size:22px;font-weight:700;border:2px solid #22201C;background:#fff;border-radius:10px;padding:6px 16px;cursor:pointer}
+button:active{background:#E6F0ED}
+button:disabled{opacity:.3;cursor:default}
+.red{color:#C8342C}.blue{color:#2F62B0}
+
+#tag{position:absolute;background:#15171C;color:#fff;font-weight:700;padding:4px 14px;font-size:20px}
+#call{position:absolute;white-space:nowrap;background:#fff;border:2px solid #15171C;padding:10px 16px;font-size:22px;line-height:1.5}
+#call u{color:#0F766E;font-weight:700;text-decoration:underline dotted;text-underline-offset:5px}
+#bar{gap:40px}
+.grp .lab{min-width:150px;text-align:right}
+.val{min-width:220px}
+</style>
+</head>
+<body>
+<div id="top"><div id="presets"></div><div id="prob"></div></div>
+<div id="wrap"><canvas id="c"></canvas><div id="tag">แผนภาพไม่ตามสเกล</div><div id="call"></div></div>
+<div id="bar">
+  <div class="grp"><span class="lab blue">ประจุของหยด</span><button id="qm">ลด</button><span class="val blue" id="qv"></span><button id="qp">เพิ่ม</button></div>
+  <div class="grp"><span class="lab red">สนามไฟฟ้า</span><button id="em">ลด</button><span class="val red" id="ev"></span><button id="ep">เพิ่ม</button></div>
+  <div class="grp"><button id="re">พ่นหยดใหม่</button></div>
+</div>
+<script>// kpfig.js — ชุดวาดภาพนิ่งประกอบโจทย์ สไตล์กระดานของคลิป KP Science
+// ส่วนที่ 1 ย่อมาจาก engine.js + kit ของคลิป (ชื่อฟังก์ชัน สี ฟอนต์ ขนาดเส้น เหมือนต้นฉบับ ตัดเส้นเวลาและแอนิเมชันออก)
+// พิกัดแบบจอ: x ไปขวา, y ลงล่าง · มุมของ b8F/angArc เป็นองศา วัดทวนเข็มจากแกน +x
+const PAPER = '#FAF6EC', INK = '#22201C', RED = '#B91C1C', OR = '#D9480F', TE = '#0F766E', BL = '#1D4E89', GOLD = '#B7791F', MUTE = '#8A8173';
+const FM = '"Mali","Sarabun",sans-serif', FS = '"Sarabun","Mali",sans-serif', D2R = Math.PI / 180;
+let cv, ctx;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+function font(sz, wt = 400, f = FM) { ctx.font = `${wt} ${sz}px ${f}`; }
+function W(str, x, y, o = {}) {
+  const sz = o.size || 44; font(sz, o.wt || 400, o.f || FM);
+  const w = ctx.measureText(str).width, x0 = o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x;
+  ctx.save(); ctx.globalAlpha *= (o.a == null ? 1 : o.a); ctx.fillStyle = o.c || INK; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillText(str, x0, y); ctx.restore(); return w;
+}
+function ln(x1, y1, x2, y2, o = {}) {
+  ctx.save(); ctx.globalAlpha *= (o.a == null ? 1 : o.a); ctx.strokeStyle = o.c || INK; ctx.lineWidth = o.w || 5; ctx.lineCap = 'round';
+  if (o.dash) ctx.setLineDash(o.dash); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.restore();
+}
+function arrow(x1, y1, x2, y2, o = {}) {
+  ln(x1, y1, x2, y2, o); const a = Math.atan2(y2 - y1, x2 - x1), L = o.head || 22;
+  ctx.save(); ctx.globalAlpha *= (o.a == null ? 1 : o.a); ctx.fillStyle = o.c || INK; ctx.beginPath(); ctx.moveTo(x2 + 4 * Math.cos(a), y2 + 4 * Math.sin(a));
+  ctx.lineTo(x2 - L * Math.cos(a - 0.45), y2 - L * Math.sin(a - 0.45)); ctx.lineTo(x2 - L * Math.cos(a + 0.45), y2 - L * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function path(pts, o = {}) {
+  ctx.save(); ctx.globalAlpha *= (o.a == null ? 1 : o.a); ctx.strokeStyle = o.c || INK; ctx.lineWidth = o.w || 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; if (o.dash) ctx.setLineDash(o.dash);
+  ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke(); ctx.restore();
+}
+function fade(a, fn) { if (a <= 0) return; ctx.save(); ctx.globalAlpha *= clamp(a); fn(); ctx.restore(); }
+function arcAng(x, y, r, a0, a1, c) { ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, r, a0, a1, a1 < a0); ctx.stroke(); ctx.restore(); }
+function angArc(x, y, r, a0, a1, c, lab) {
+  const A0 = -a0 * D2R, A1 = -a1 * D2R; ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r, A0, A1, A1 < A0); ctx.stroke(); ctx.restore();
+  if (lab) { const m = -(a0 + a1) / 2 * D2R; W(lab, x + (r + 26) * Math.cos(m), y + (r + 26) * Math.sin(m) + 10, { align: 'center', size: 26, wt: 700, c }); }
+}
+// พื้นเอียง: มุมแหลมอยู่ที่ (x0,y0) ฐานยาว L ไปทางขวา ด้านสูงอยู่ขวา · th = มุมเอียง (องศา) · คืนความสูง
+function incline(x0, y0, L, th, a = 1, lab = true) {
+  const H = L * Math.tan(th * D2R);
+  fade(a, () => { ctx.save(); ctx.fillStyle = '#EFE6D2'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + L, y0); ctx.lineTo(x0 + L, y0 - H); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    if (lab) { arcAng(x0, y0, 90, -th * D2R, 0, INK); W(th + '°', x0 + 105, y0 - 14, { size: 34, wt: 700 }); } });
+  return H;
+}
+function onInc(x0, y0, th, s) { return [x0 + s * Math.cos(th * D2R), y0 - s * Math.sin(th * D2R)]; }
+// กล่องบนพื้นเอียง: s = ระยะตามผิวเอียงจากมุมแหลมถึงกึ่งกลางฐานกล่อง · หมุนเท่ามุมเอียงและฐานแนบผิวเสมอ · คืนจุดกึ่งกลางกล่อง
+function incBlock(x0, y0, th, s, w, h, c = '#CFE0F0', a = 1) {
+  const [px, py] = onInc(x0, y0, th, s);
+  fade(a, () => { ctx.save(); ctx.translate(px, py); ctx.rotate(-th * D2R); ctx.fillStyle = c; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.fillRect(-w / 2, -h, w, h); ctx.strokeRect(-w / 2, -h, w, h); ctx.restore(); });
+  return [px - Math.sin(th * D2R) * h / 2, py - Math.cos(th * D2R) * h / 2];
+}
+function blk(x, y, w, h, c = '#E6DECB', lab = '', a = 1) { fade(a, () => { ctx.save(); ctx.fillStyle = c; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.fillRect(x - w / 2, y - h / 2, w, h); ctx.strokeRect(x - w / 2, y - h / 2, w, h); ctx.restore(); if (lab) W(lab, x, y + 14, { align: 'center', size: 38, wt: 700 }); }); }
+function floorL(x1, x2, y, a = 1) { fade(a, () => { ln(x1, y, x2, y, { c: INK, w: 4 }); for (let x = x1; x < x2; x += 26) ln(x, y + 2, x - 14, y + 18, { c: MUTE, w: 2 }); }); }
+// ลูกศรแรง: เริ่มที่จุดกระทำ (x,y) ยาว (dx,dy) · ป้ายอยู่ที่ปลายลูกศร + (lx,ly)
+function farrow(x, y, dx, dy, c, lab, p = 1, lx = 12, ly = -10, w = 7) { arrow(x, y, x + dx, y + dy, { c, w, head: 24 }); if (lab) W(lab, x + dx + lx, y + dy + ly, { size: 38, wt: 700, c }); }
+function b8F(x, y, deg, L, c, lab, p = 1, lx = 10, ly = -10, w = 6) { const r = deg * D2R; farrow(x, y, L * Math.cos(r), -L * Math.sin(r), c, lab, p, lx, ly, w); }
+function dimV(x, yTop, yBot, lab, sub, c = BL, a = 1, side = 1) {
+  fade(a, () => { ln(x - 10, yTop, x + 10, yTop, { c, w: 2 }); ln(x - 10, yBot, x + 10, yBot, { c, w: 2 }); arrow(x, (yTop + yBot) / 2, x, yTop, { c, w: 2.5, head: 10 }); arrow(x, (yTop + yBot) / 2, x, yBot, { c, w: 2.5, head: 10 });
+    const tx = side > 0 ? x + 16 : x - 16; W(lab, tx, (yTop + yBot) / 2 + 4, { size: 30, wt: 700, c, align: side > 0 ? 'left' : 'right' }); if (sub) W(sub, tx, (yTop + yBot) / 2 + 36, { size: 22, wt: 700, c: MUTE, align: side > 0 ? 'left' : 'right' }); });
+}
+
+// ส่วนที่ 2 ชิ้นส่วนเพิ่ม + ตัวตรวจ (ไม่มีในคลิป)
+var FIG = { solids: [], labels: [], segs: [], errs: [] };
+
+// ---------- บันทึกสิ่งที่วาด เพื่อให้ figCheck ตรวจได้ ----------
+var _W0 = W, _ln0 = ln, _incBlock0 = incBlock, _incline0 = incline, _blk0 = blk, _farrow0 = farrow;
+W = function (str, x, y, o) {
+  o = o || {}; var sz = o.size || 44; font(sz, o.wt || 400, o.f || FM);
+  var w = ctx.measureText(String(str).replace(/[_^{}]/g, '')).width, x0 = o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x;
+  if (!o.free) FIG.labels.push({ s: String(str), b: [x0, y - sz * 0.82, x0 + w, y + sz * 0.22] });
+  return _W0(str, x, y, o);
+};
+ln = function (x1, y1, x2, y2, o) { FIG.segs.push([x1, y1, x2, y2]); return _ln0(x1, y1, x2, y2, o); };
+incline = function (x0, y0, L, th, a, lab) {
+  FIG.solids.push({ name: 'พื้นเอียง', poly: [[x0, y0], [x0 + L, y0], [x0 + L, y0 - L * Math.tan(th * D2R)]] });
+  return _incline0(x0, y0, L, th, a == null ? 1 : a, lab == null ? true : lab);
+};
+incBlock = function (x0, y0, th, s, w, h, c, a) {
+  var p = onInc(x0, y0, th, s), ux = Math.cos(th * D2R), uy = -Math.sin(th * D2R), nx = -Math.sin(th * D2R), ny = -Math.cos(th * D2R);
+  FIG.solids.push({ name: 'กล่อง', poly: [[p[0] - ux * w / 2, p[1] - uy * w / 2], [p[0] + ux * w / 2, p[1] + uy * w / 2], [p[0] + ux * w / 2 + nx * h, p[1] + uy * w / 2 + ny * h], [p[0] - ux * w / 2 + nx * h, p[1] - uy * w / 2 + ny * h]] });
+  FIG.lastInc = { x0: x0, y0: y0, th: th, s: s, w: w };
+  return _incBlock0(x0, y0, th, s, w, h, c || '#CFE0F0', a == null ? 1 : a);
+};
+blk = function (x, y, w, h, c, lab, a) {
+  FIG.solids.push({ name: lab || 'กล่อง', poly: [[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2], [x - w / 2, y + h / 2]] });
+  var n = FIG.labels.length, r = _blk0(x, y, w, h, c || '#E6DECB', lab || '', a == null ? 1 : a);
+  FIG.labels.length = n; return r;                       // ป้ายในกล่องตั้งใจทับกล่อง ไม่ต้องตรวจ
+};
+farrow = function (x, y, dx, dy, c, lab, p, lx, ly, w) {
+  FIG.solids.forEach(function (s) { if (!_in(s, [x, y]) && !_near(s, [x, y], 6) && (_in(s, [x + dx, y + dy]) || _in(s, [x + dx / 2, y + dy / 2]))) FIG.errs.push('ลูกศรแรง "' + (lab || '') + '" ทับ ' + s.name); });
+  return _farrow0(x, y, dx, dy, c, lab, p == null ? 1 : p, lx == null ? 12 : lx, ly == null ? -10 : ly, w || 7);
+};
+function _in(s, q) {
+  if (s.c) return Math.hypot(q[0] - s.c[0], q[1] - s.c[1]) < s.r - 1;
+  var P = s.poly, inside = false;
+  for (var i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > q[1]) !== (P[j][1] > q[1]) && q[0] < (P[j][0] - P[i][0]) * (q[1] - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) inside = !inside;
+  return inside;
+}
+function _near(s, q, d) { for (var a = 0; a < 6.3; a += 0.4) if (_in(s, [q[0] + d * Math.cos(a), q[1] + d * Math.sin(a)])) return true; return false; }
+
+// ---------- ชิ้นส่วนที่ kit ของคลิปยังไม่มี ----------
+// เพดาน/ผนังยึด
+function ceilL(x1, x2, y) { ln(x1, y, x2, y, { c: INK, w: 4 }); for (var x = x1 + 8; x < x2; x += 26) ln(x, y - 2, x + 14, y - 18, { c: MUTE, w: 2 }); }
+// รอก: คืน {c:[x,y], r}
+function pulley(cx, cy, r, c) {
+  ctx.save(); ctx.fillStyle = c || '#E6DECB'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.2832); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 6.2832); ctx.fill(); ctx.restore();
+  var P = { name: 'รอก', c: [cx, cy], r: r }; FIG.solids.push(P); return P;
+}
+function _tan(P, pul, via) {            // จุดสัมผัสของเส้นจาก P ไปแตะรอก (via: 'top' | 'bottom' ในพิกัดจอ)
+  var C = pul.c, r = pul.r, d = Math.hypot(P[0] - C[0], P[1] - C[1]);
+  if (d < r) { FIG.errs.push('ปลายเชือกอยู่ในรอก'); return P; }
+  var phi = Math.atan2(P[1] - C[1], P[0] - C[0]), a = Math.acos(r / d);
+  var A = [C[0] + r * Math.cos(phi + a), C[1] + r * Math.sin(phi + a)], B = [C[0] + r * Math.cos(phi - a), C[1] + r * Math.sin(phi - a)];
+  return via === 'top' ? (A[1] < B[1] ? A : B) : (A[1] > B[1] ? A : B);
+}
+// เชือกจาก P1 คล้องรอก (ผ่านด้านบนหรือด้านล่าง) ไป P2 — จุดสัมผัสและส่วนโค้งคำนวณให้
+function ropeOver(pul, P1, P2, via, o) {
+  o = o || {}; var C = pul.c, r = pul.r, T1 = _tan(P1, pul, via), T2 = _tan(P2, pul, via);
+  var a1 = Math.atan2(T1[1] - C[1], T1[0] - C[0]), a2 = Math.atan2(T2[1] - C[1], T2[0] - C[0]), tg = via === 'top' ? -Math.PI / 2 : Math.PI / 2;
+  var sw = ((a2 - a1) % 6.2832 + 6.2832) % 6.2832; if (Math.cos(a1 + sw / 2 - tg) <= 0) sw -= 6.2832;
+  ctx.save(); ctx.strokeStyle = o.c || INK; ctx.lineWidth = o.w || 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(P1[0], P1[1]); ctx.lineTo(T1[0], T1[1]);
+  for (var i = 1; i <= 24; i++) ctx.lineTo(C[0] + r * Math.cos(a1 + sw * i / 24), C[1] + r * Math.sin(a1 + sw * i / 24));
+  ctx.lineTo(P2[0], P2[1]); ctx.stroke(); ctx.restore();
+  FIG.segs.push([P1[0], P1[1], T1[0], T1[1]], [T2[0], T2[1], P2[0], P2[1]]);
+  [[P1, T1], [P2, T2]].forEach(function (q) { var L = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]); if (L < 1) return; var vx = (q[1][0] - q[0][0]) / L, vy = (q[1][1] - q[0][1]) / L, dist = Math.abs(vx * (C[1] - q[0][1]) - vy * (C[0] - q[0][0])); if (Math.abs(dist - r) > 1) FIG.errs.push('เชือกไม่สัมผัสขอบรอก'); });
+  return [T1, T2];
+}
+// เส้นบอกขนาดขนานกับ P→Q เลื่อนออก off (บวก = ซ้ายมือของทิศ P→Q บนจอ) ป้ายอยู่ด้านนอก
+function dimAlong(P, Q, lab, off, c) {
+  c = c || BL; var L = Math.hypot(Q[0] - P[0], Q[1] - P[1]), ux = (Q[0] - P[0]) / L, uy = (Q[1] - P[1]) / L, nx = uy, ny = -ux;
+  var A = [P[0] + nx * off, P[1] + ny * off], B = [Q[0] + nx * off, Q[1] + ny * off], Mx = (A[0] + B[0]) / 2, My = (A[1] + B[1]) / 2;
+  ln(A[0] - nx * 10, A[1] - ny * 10, A[0] + nx * 10, A[1] + ny * 10, { c: c, w: 2 }); ln(B[0] - nx * 10, B[1] - ny * 10, B[0] + nx * 10, B[1] + ny * 10, { c: c, w: 2 });
+  arrow(Mx, My, A[0], A[1], { c: c, w: 2.5, head: 10 }); arrow(Mx, My, B[0], B[1], { c: c, w: 2.5, head: 10 }); FIG.segs.push([A[0], A[1], B[0], B[1]]);
+  font(34, 700, FM); var s = off > 0 ? 1 : -1, d = 16 + ctx.measureText(lab).width / 2 * Math.abs(nx) + 20 * Math.abs(ny);
+  W(lab, Mx + nx * s * d, My + ny * s * d + 12, { size: 34, wt: 700, c: c, align: 'center' });
+}
+
+// ---------- สกรู (เครื่องกลอย่างง่าย) ----------
+// แม่แรงสกรู: ฐาน + แกนเกลียวตั้ง + แท่นรับของ · เส้นเกลียวทุกเส้นห่างกันเท่ากับ pitch และยกขึ้น pitch/2 ต่อครึ่งรอบที่มองเห็น
+// o = {x, yFloor, pitch, rodW, rodH, baseW, baseH, platW, platH} · คืน {x, yRodTop, yPlatTop, left, right, crestR:[y...], pitch}
+function screwJack(o) {
+  var x = o.x, p = o.pitch, rw = o.rodW || 70, rh = o.rodH || 330, bw = o.baseW || 300, bh = o.baseH || 70, pw = o.platW || 220, ph = o.platH || 26;
+  var yb = o.yFloor - bh, yt = yb - rh, n = Math.floor((rh - 8) / p), crest = [];
+  function fillPoly(P, c, name) { ctx.save(); ctx.fillStyle = c; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.beginPath(); P.forEach(function (q, i) { i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); FIG.solids.push({ name: name, poly: P }); }
+  fillPoly([[x - bw / 2, o.yFloor], [x + bw / 2, o.yFloor], [x + bw * 0.3, yb], [x - bw * 0.3, yb]], '#EFE6D2', 'ฐาน');
+  fillPoly([[x - rw / 2, yb], [x + rw / 2, yb], [x + rw / 2, yt], [x - rw / 2, yt]], '#E6DECB', 'แกนเกลียว');
+  ctx.save(); ctx.beginPath(); ctx.rect(x - rw / 2, yt, rw, rh); ctx.clip();
+  for (var i = 0; i <= n; i++) { var y = yb - i * p; _ln0(x - rw / 2, y, x + rw / 2, y - p / 2, { c: INK, w: 3 }); if (y - p / 2 > yt + 2) crest.push(y - p / 2); }
+  ctx.restore();
+  fillPoly([[x - pw / 2, yt], [x + pw / 2, yt], [x + pw / 2, yt - ph], [x - pw / 2, yt - ph]], '#E6DECB', 'แท่นรับของ');
+  if (crest.length > 1 && Math.abs((crest[0] - crest[1]) - p) > 0.01) FIG.errs.push('ระยะเกลียวในภาพไม่เท่ากับ pitch');
+  return { x: x, yBase: yb, yRodTop: yt, yPlatTop: yt - ph, left: x - rw / 2, right: x + rw / 2, crestR: crest, pitch: p };
+}
+// ด้ามหมุนของสกรู มองเฉียง: ปลายด้ามอยู่บนวงรี (รัศมี R, แบน ry) ที่มุม deg · แรงสัมผัสวงรี (ตั้งฉากกับด้ามในโลกจริง)
+// คืน {end:[x,y], tan:[ux,uy], pts: จุดบนวงรี}
+function screwHandle(x, y, R, ry, deg, o) {
+  o = o || {}; var a = deg * D2R, pts = [], E = [x + R * Math.cos(a), y + ry * Math.sin(a)];
+  for (var i = 0; i <= 72; i++) pts.push([x + R * Math.cos(i / 72 * 6.2832), y + ry * Math.sin(i / 72 * 6.2832)]);
+  path(pts, { c: MUTE, w: 2.5, dash: [10, 9] });
+  for (var j = 0; j < 72; j += 3) FIG.segs.push([pts[j][0], pts[j][1], pts[j + 3][0], pts[j + 3][1]]);
+  ctx.save(); ctx.fillStyle = '#CFE0F0'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.fillRect(x - 48, y - 20, 96, 40); ctx.strokeRect(x - 48, y - 20, 96, 40); ctx.restore();
+  FIG.solids.push({ name: 'ปลอกด้ามหมุน', poly: [[x - 48, y - 20], [x + 48, y - 20], [x + 48, y + 20], [x - 48, y + 20]] });
+  var L = Math.hypot(E[0] - x, E[1] - y), ux = (E[0] - x) / L, uy = (E[1] - y) / L;
+  ln(x + ux * 48, y + uy * 48, E[0], E[1], { c: INK, w: 9 });
+  ctx.save(); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(E[0], E[1], 9, 0, 6.2832); ctx.fill(); ctx.restore();
+  var tx = R * Math.sin(a), ty = -ry * Math.cos(a), tl = Math.hypot(tx, ty), s = o.cw ? -1 : 1;
+  return { end: E, tan: [s * tx / tl, s * ty / tl], mid: [(x + E[0]) / 2, (y + E[1]) / 2], pts: pts };
+}
+
+// ---------- แสง: หักเหผ่านตัวกลางเป็นชั้น ----------
+// ชั้นตัวกลางแนวนอน: ys = ขอบบนของแต่ละชั้น + ขอบล่างสุด, cols = สีพื้น (null = ไม่ระบาย) · วาดเส้นรอยต่อระหว่างชั้น
+function mediaLayers(x1, x2, ys, cols) {
+  for (var i = 0; i < ys.length - 1; i++) if (cols[i]) { ctx.save(); ctx.fillStyle = cols[i]; ctx.fillRect(x1, ys[i], x2 - x1, ys[i + 1] - ys[i]); ctx.restore(); }
+  for (var j = 1; j < ys.length - 1; j++) _ln0(x1, ys[j], x2, ys[j], { c: INK, w: 4 });
+}
+// มุมหักเหตามกฎของสเนลล์ n1 sin θ1 = n2 sin θ2 (องศา) · คืน null ถ้าเกิดการสะท้อนกลับหมด
+function snell(n1, n2, deg) { var q = n1 * Math.sin(deg * D2R) / n2; if (Math.abs(q) > 1) return null; return Math.asin(q) / D2R; }
+// รังสีเดินลงผ่านรอยต่อ yi (เรียงจากบนลงล่าง) · ns ยาวกว่า yi อยู่ 1 · มุมทุกมุมคำนวณจาก snell ห้ามพิมพ์เอง
+// (x0,y0) = จุดตกกระทบบนรอยต่อแรก · th1 = มุมตกกระทบ (องศา วัดจากเส้นแนวฉาก) · lenIn = ความยาวรังสีตกกระทบ · yEnd = จุดสิ้นสุดในชั้นล่างสุด
+// คืน {hits:[[x,y]...], th:[θ ในแต่ละชั้น], start, end}
+function refractRay(x0, y0, th1, yi, ns, lenIn, yEnd, o) {
+  o = o || {}; var c = o.c || RED, th = [th1], hits = [[x0, y0]], x = x0;
+  for (var i = 0; i < yi.length; i++) {
+    var t2 = snell(ns[i], ns[i + 1], th[i]);
+    if (t2 == null) { FIG.errs.push('รอยต่อที่ ' + (i + 1) + ': เกิดการสะท้อนกลับหมด ไม่มีรังสีหักเห'); break; }
+    th.push(t2); var yNext = i + 1 < yi.length ? yi[i + 1] : yEnd; x += (yNext - yi[i]) * Math.tan(t2 * D2R); hits.push([x, yNext]);
+  }
+  var S = [x0 - lenIn * Math.sin(th1 * D2R), y0 - lenIn * Math.cos(th1 * D2R)], P = [S].concat(hits);
+  for (var k = 0; k < P.length - 1; k++) {
+    _ln0(P[k][0], P[k][1], P[k + 1][0], P[k + 1][1], { c: c, w: 5 }); FIG.segs.push([P[k][0], P[k][1], P[k + 1][0], P[k + 1][1]]);
+    var mx = P[k][0] * 0.38 + P[k + 1][0] * 0.62, my = P[k][1] * 0.38 + P[k + 1][1] * 0.62, a = Math.atan2(P[k + 1][1] - P[k][1], P[k + 1][0] - P[k][0]);
+    ctx.save(); ctx.fillStyle = c; ctx.translate(mx, my); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-10, -11); ctx.lineTo(-10, 11); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  for (var m = 0; m < yi.length && m + 1 < th.length; m++) {          // ตรวจซ้ำจากพิกัดที่วาดจริง
+    var A = P[m], B = P[m + 1], C2 = P[m + 2], s1 = Math.abs(B[0] - A[0]) / Math.hypot(B[0] - A[0], B[1] - A[1]), s2 = Math.abs(C2[0] - B[0]) / Math.hypot(C2[0] - B[0], C2[1] - B[1]);
+    if (Math.abs(ns[m] * s1 - ns[m + 1] * s2) > 1e-6) FIG.errs.push('รังสีที่รอยต่อ ' + (m + 1) + ' ไม่เป็นไปตามกฎของสเนลล์');
+  }
+  return { hits: hits, th: th, start: S, end: hits[hits.length - 1] };
+}
+// เส้นแนวฉาก (เส้นประ) ที่จุด (x,y) ยาวขึ้น up ลง down
+function normalLine(x, y, up, down) { _ln0(x, y - up, x, y + down, { c: MUTE, w: 2.5, dash: [10, 9] }); FIG.segs.push([x, y - up, x, y + down]); }
+// มุมระหว่างรังสีกับเส้นแนวฉาก: side 'in' = ด้านบนรอยต่อ (รังสีขาเข้า) · 'out' = ด้านล่าง (รังสีขาออก)
+function rayAngle(x, y, deg, side, lab, r, c) {            // ป้ายวางอีกฝั่งของเส้นแนวฉาก เพื่อไม่ทับรังสี
+  r = r || 70; c = c || INK;
+  if (side === 'in') { angArc(x, y, r, 90, 90 + deg, c, null, 1); if (lab) W(lab, x + 16, y - r + 6, { size: 28, wt: 700, c: c }); }
+  else { angArc(x, y, r, -90, -90 + deg, c, null, 1); if (lab) W(lab, x - 16, y + r + 14, { size: 28, wt: 700, c: c, align: 'right' }); }
+}
+function degLab(sym, deg) { return sym + ' = ' + (Math.round(deg * 10) / 10) + '°'; }
+
+// ---------- ตรวจ + ส่งออก ----------
+function figCheck(w, h) {
+  var E = FIG.errs.slice();
+  if (FIG.lastInc) { var q = FIG.lastInc, Ls = FIG.solids[0].poly; var Lmax = (Ls[1][0] - Ls[0][0]) / Math.cos(q.th * D2R); if (q.s - q.w / 2 < 0 || q.s + q.w / 2 > Lmax) E.push('กล่องยื่นพ้นผิวเอียง'); }
+  FIG.labels.forEach(function (l, i) {
+    var b = l.b; if (b[0] < 2 || b[1] < 2 || b[2] > w - 2 || b[3] > h - 2) E.push('ป้าย "' + l.s + '" ล้นขอบภาพ');
+    var pts = [], nu = Math.max(4, Math.ceil((b[2] - b[0]) / 10)), nv = Math.max(2, Math.ceil((b[3] - b[1]) / 10)); for (var u = 0; u <= nu; u++) for (var v = 0; v <= nv; v++) pts.push([b[0] + (b[2] - b[0]) * u / nu, b[1] + (b[3] - b[1]) * v / nv]);
+    FIG.solids.forEach(function (s) { if (pts.some(function (p) { return _in(s, p); })) E.push('ป้าย "' + l.s + '" ทับ ' + s.name); });
+    if (FIG.segs.some(function (g) { for (var k = 0; k <= 40; k++) { var x = g[0] + (g[2] - g[0]) * k / 40, y = g[1] + (g[3] - g[1]) * k / 40; if (x > b[0] + 2 && x < b[2] - 2 && y > b[1] + 2 && y < b[3] - 2) return true; } return false; })) E.push('ป้าย "' + l.s + '" ทับเส้น');
+    FIG.labels.slice(i + 1).forEach(function (m) { var c = m.b; if (b[0] < c[2] && c[0] < b[2] && b[1] < c[3] && c[1] < b[3]) E.push('ป้าย "' + l.s + '" ทับป้าย "' + m.s + '"'); });
+  });
+  return E;
+}
+// วาดภาพนิ่งขนาด w×h (หน่วยเดียวกับจอคลิป) ขยาย k เท่าเพื่อพิมพ์ · พื้นหลังโปร่งใส
+function stillFig(w, h, k, fn) {
+  cv = document.getElementById('c'); cv.width = w * k; cv.height = h * k; ctx = cv.getContext('2d');
+  FIG = { solids: [], labels: [], segs: [], errs: [] }; ctx.save(); ctx.scale(k, k); fn(); ctx.restore();
+  window.FIGERR = figCheck(w, h); window.READY = true;
+}
+</script>
+<script>// parts.js — ชิ้นส่วนเสมือนจริงเพิ่มจาก kpfig.js (ใหม่ ยังไม่เคยทดสอบในคลิป) · ใช้ไล่สี แสงเงา ผิววัสดุ
+function hex(c) { c = c.replace('#', ''); return [0, 2, 4].map(i => parseInt(c.substr(i, 2), 16)); }
+function mix(c, t, k) { var a = hex(c), b = hex(t); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
+const lt = (c, k) => mix(c, '#ffffff', k), dk = (c, k) => mix(c, '#000000', k);
+function lg(x0, y0, x1, y1, st) { var g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(s => g.addColorStop(s[0], s[1])); return g; }
+function rg(x, y, r0, r1, st, x2, y2) { var g = ctx.createRadialGradient(x, y, r0, x2 == null ? x : x2, y2 == null ? y : y2, r1); st.forEach(s => g.addColorStop(s[0], s[1])); return g; }
+function poly(P, f, o) { o = o || {}; ctx.save(); if (o.sh) { ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = o.sh; ctx.shadowOffsetY = o.sh * .4; } ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fillStyle = f; ctx.fill(); ctx.restore(); if (o.s) { ctx.save(); ctx.strokeStyle = o.s; ctx.lineWidth = o.w || 2; ctx.lineJoin = 'round'; ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.stroke(); ctx.restore(); } }
+function rr(x, y, w, h, r, f, o) { o = o || {}; ctx.save(); if (o.sh) { ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = o.sh; ctx.shadowOffsetY = o.sh * .4; } ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = f; ctx.fill(); if (o.s) { ctx.shadowColor = 'transparent'; ctx.strokeStyle = o.s; ctx.lineWidth = o.w || 2; ctx.stroke(); } ctx.restore(); }
+function clipR(x, y, w, h, r, fn) { ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.clip(); fn(); ctx.restore(); }
+function sph(x, y, r, c, o) { o = o || {}; ctx.save(); if (o.sh) { ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = o.sh; ctx.shadowOffsetY = o.sh * .4; } ctx.beginPath(); ctx.ellipse(x, y, r, o.ry || r, 0, 0, 6.2832); ctx.fillStyle = rg(x - r * .35, y - r * .4, r * .05, r * 1.05, [[0, lt(c, .65)], [.35, c], [1, dk(c, .45)]], x, y); ctx.fill(); ctx.restore(); }
+// แท่งโลหะ/ท่อจาก A ไป B หนา w ไล่เงาตามขวาง
+function rod(A, B, w, c, o) { o = o || {}; var L = Math.hypot(B[0] - A[0], B[1] - A[1]), a = Math.atan2(B[1] - A[1], B[0] - A[0]); ctx.save(); ctx.translate(A[0], A[1]); ctx.rotate(a); if (o.sh) { ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = o.sh; ctx.shadowOffsetY = 3; } ctx.fillStyle = lg(0, -w / 2, 0, w / 2, [[0, dk(c, .15)], [.28, lt(c, .55)], [.55, c], [1, dk(c, .5)]]); ctx.beginPath(); ctx.roundRect(o.sq ? 0 : -w / 2, -w / 2, L + (o.sq ? 0 : w), w, o.sq ? 0 : w / 2); ctx.fill(); ctx.restore(); }
+function rods(P, w, c, o) { for (var i = 0; i < P.length - 1; i++) rod(P[i], P[i + 1], w, c, o); }
+function cyl(x, y, w, h, c, o) { o = o || {}; var e = o.e == null ? w * .12 : o.e; ctx.save(); ctx.fillStyle = lg(x - w / 2, 0, x + w / 2, 0, [[0, dk(c, .35)], [.25, lt(c, .55)], [.5, c], [1, dk(c, .5)]]); ctx.beginPath(); ctx.moveTo(x - w / 2, y); ctx.lineTo(x - w / 2, y + h); ctx.ellipse(x, y + h, w / 2, e, 0, Math.PI, 0, true); ctx.lineTo(x + w / 2, y); ctx.fill(); ctx.fillStyle = lt(c, .35); ctx.beginPath(); ctx.ellipse(x, y, w / 2, e, 0, 0, 6.2832); ctx.fill(); ctx.restore(); }
+function glow(x, y, r, c) { ctx.save(); ctx.fillStyle = rg(x, y, 0, r, [[0, c + 'cc'], [.4, c + '55'], [1, c + '00']]); ctx.fillRect(x - r, y - r, 2 * r, 2 * r); ctx.restore(); }
+function noise(x, y, w, h, n, c, a, seed) { var s = seed || 7; function rnd() { s = (s * 16807) % 2147483647; return s / 2147483647; } ctx.save(); ctx.fillStyle = c; for (var i = 0; i < n; i++) { ctx.globalAlpha = a * rnd(); ctx.fillRect(x + w * rnd(), y + h * rnd(), 1 + 3 * rnd(), 1 + 2 * rnd()); } ctx.restore(); }
+function sky(w, h, o) { o = o || {}; clipR(0, 0, w, h, 14, () => { ctx.fillStyle = lg(0, 0, 0, h, o.st || [[0, '#8EC5EE'], [.75, '#DDEFFB'], [1, '#F3F8FC']]); ctx.fillRect(0, 0, w, h); if (!o.nc) [[.18, .16, 1], [.72, .12, .8]].forEach(c => cloud(c[0] * w, c[1] * h, w * .07 * c[2])); if (o.ground) { ctx.fillStyle = lg(0, o.ground, 0, h, [[0, o.gc || '#9CC56B'], [1, dk(o.gc || '#9CC56B', .3)]]); ctx.fillRect(0, o.ground, w, h); noise(0, o.ground, w, h - o.ground, 260, '#3f5a22', .35); } }); }
+function cloud(x, y, r) { ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.85)'; [[0, 0, 1], [1.1, .12, .75], [-1.05, .15, .7], [.45, -.4, .7]].forEach(q => { ctx.beginPath(); ctx.ellipse(x + q[0] * r, y + q[1] * r, r * q[2], r * q[2] * .62, 0, 0, 6.2832); ctx.fill(); }); ctx.restore(); }
+function room(w, h, fy) { clipR(0, 0, w, h, 14, () => { ctx.fillStyle = lg(0, 0, 0, fy, [[0, '#E8EEF4'], [1, '#F7FAFC']]); ctx.fillRect(0, 0, w, fy); ctx.fillStyle = lg(0, fy, 0, h, [[0, '#C9B79C'], [1, '#A89274']]); ctx.fillRect(0, fy, w, h - fy); }); }
+function shadow(x, y, rx, ry) { ctx.save(); ctx.translate(x, y); ctx.scale(1, (ry || rx * .16) / rx); ctx.fillStyle = rg(0, 0, 0, rx, [[0, 'rgba(0,0,0,.38)'], [1, 'rgba(0,0,0,0)']]); ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore(); }
+function brick(x, y, w, h, bw, bh) { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.fillStyle = '#D6CFC4'; ctx.fillRect(x, y, w, h); for (var j = 0, yy = y; yy < y + h; j++, yy += bh) for (var xx = x - (j % 2) * bw / 2; xx < x + w; xx += bw) { var c = mix('#B5573A', '#8F3F28', ((j * 7 + Math.round(xx)) % 10) / 10); ctx.fillStyle = lg(0, yy, 0, yy + bh, [[0, lt(c, .12)], [1, dk(c, .15)]]); ctx.fillRect(xx + 1.5, yy + 1.5, bw - 3, bh - 3); } ctx.restore(); noise(x, y, w, h, w * h / 60, '#000000', .16); }
+function concrete(P, o) { poly(P, (o && o.f) || lg(P[0][0], P[0][1], P[2][0], P[2][1], [[0, '#D9D7D0'], [1, '#9B988F']]), { sh: o && o.sh }); ctx.save(); ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.clip(); var xs = P.map(p => p[0]), ys = P.map(p => p[1]), x = Math.min(...xs), y = Math.min(...ys); noise(x, y, Math.max(...xs) - x, Math.max(...ys) - y, 700, '#4b4a45', .25, 11); ctx.restore(); }
+function water(P, o) { o = o || {}; var ys = P.map(p => p[1]), xs = P.map(p => p[0]), y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs); poly(P, lg(0, y0, 0, y1, [[0, '#5FB4E5'], [.25, '#2E86C1'], [1, '#14486E']])); ctx.save(); ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2; for (var yy = y0 + 5; yy < y1; yy += 16) { ctx.beginPath(); for (var xx = x0; xx <= x1; xx += 8) ctx.lineTo(xx, yy + 2.5 * Math.sin(xx / 13 + yy)); ctx.globalAlpha = Math.max(.08, .7 - (yy - y0) / (y1 - y0)); ctx.stroke(); } ctx.restore(); }
+function globe(x, y, r) { ctx.save(); ctx.shadowColor = 'rgba(80,160,255,.6)'; ctx.shadowBlur = r * .18; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = '#2B76B9'; ctx.fill(); ctx.restore(); ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.clip();
+  function land(P, c) { ctx.beginPath(); P.forEach((q, i) => { var n = P[(i + 1) % P.length], mx = x + r * (q[0] + n[0]) / 2, my = y + r * (q[1] + n[1]) / 2; i ? ctx.quadraticCurveTo(x + r * q[0], y + r * q[1], mx, my) : ctx.moveTo(mx, my); }); ctx.closePath(); ctx.fillStyle = c; ctx.fill(); }
+  land([[-.6, -.75], [-.1, -.85], [.5, -.8], [.85, -.45], [.65, -.1], [.45, -.05], [.4, .2], [.25, -.02], [.05, .12], [-.1, -.12], [-.35, -.2], [-.75, -.3]], '#6E9B56'); land([[.35, .25], [.62, .32], [.7, .52], [.45, .6], [.28, .45]], '#A9A15C'); land([[-.75, -.05], [-.35, -.1], [-.22, .15], [-.4, .55], [-.55, .6], [-.68, .25], [-.92, .1]], '#86A55B'); land([[-.5, .93], [0, .88], [.5, .93], [.2, 1.05], [-.2, 1.05]], '#F2F6F9'); land([[-.4, -.97], [.1, -.92], [.5, -.97], [0, -1.1]], '#F2F6F9');
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineCap = 'round'; [[-.7, -.5, .5], [.05, .4, .55], [-.2, .72, .5], [.3, -.6, .4]].forEach(q => { ctx.lineWidth = r * .06; ctx.beginPath(); ctx.moveTo(x + r * q[0], y + r * q[1]); ctx.quadraticCurveTo(x + r * (q[0] + q[2] / 2), y + r * (q[1] - .12), x + r * (q[0] + q[2]), y + r * (q[1] + .03)); ctx.stroke(); });
+  ctx.fillStyle = rg(x - r * .4, y - r * .4, r * .2, r * 1.15, [[0, 'rgba(255,255,255,.28)'], [.45, 'rgba(0,0,0,0)'], [1, 'rgba(0,8,30,.72)']], x, y); ctx.fillRect(x - r, y - r, 2 * r, 2 * r); ctx.restore(); FIG.solids.push({ name: 'โลก', c: [x, y], r: r }); }
+function moon(x, y, r) { sph(x, y, r, '#B8B5AD'); ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.clip(); [[-.3, -.2, .28], [.25, .1, .2], [-.1, .4, .18], [.4, -.4, .14], [-.55, .3, .12]].forEach(q => { ctx.fillStyle = 'rgba(70,68,64,.4)'; ctx.beginPath(); ctx.arc(x + r * q[0], y + r * q[1], r * q[2], 0, 6.2832); ctx.fill(); }); ctx.restore(); FIG.solids.push({ name: 'ดวงจันทร์', c: [x, y], r: r }); }
+function stars(w, h) { clipR(0, 0, w, h, 14, () => { ctx.fillStyle = lg(0, 0, w, h, [[0, '#0B1226'], [1, '#131C3A']]); ctx.fillRect(0, 0, w, h); noise(0, 0, w, h, 120, '#ffffff', .9, 21); }); }
+function bulbR(x, y, r, on) { if (on !== 0) glow(x, y, r * 2.1, '#FFD54A'); ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, Math.PI * .72, Math.PI * .28); ctx.quadraticCurveTo(x + r * .42, y + r * 1.05, x + r * .4, y + r * 1.25); ctx.lineTo(x - r * .4, y + r * 1.25); ctx.quadraticCurveTo(x - r * .42, y + r * 1.05, x + r * Math.cos(Math.PI * .72), y + r * Math.sin(Math.PI * .72)); ctx.fillStyle = rg(x - r * .3, y - r * .35, 1, r * 1.3, on === 0 ? [[0, '#ffffff'], [1, '#C9D2DA']] : [[0, '#FFFDE8'], [.5, '#FFE680'], [1, '#F0B429']]); ctx.fill(); ctx.strokeStyle = 'rgba(120,90,20,.5)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); for (var i = 0; i < 4; i++) rr(x - r * .4, y + r * 1.25 + i * r * .17, r * .8, r * .15, 3, lg(x - r * .4, 0, x + r * .4, 0, [[0, '#6b7280'], [.35, '#f3f4f6'], [1, '#4b5563']])); ctx.save(); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.ellipse(x, y + r * 1.98, r * .18, r * .09, 0, 0, 6.2832); ctx.fill(); ctx.restore(); return { l: [x - r * .4, y + r * 1.45], b: [x, y + r * 2.02] }; }
+// แผงโซลาร์บนสี่เหลี่ยมใด ๆ: มุม A(ซ้ายบน) B(ขวาบน) C(ขวาล่าง) D(ซ้ายล่าง)
+function solar(A, B, C, D, nx, ny) { poly([A, B, C, D], '#D5DAE1', { sh: 10 }); function P(u, v) { return [0, 1].map(i => (A[i] * (1 - u) + B[i] * u) * (1 - v) + (D[i] * (1 - u) + C[i] * u) * v); } for (var i = 0; i < nx; i++) for (var j = 0; j < ny; j++) { var m = .035, q = [P((i + m * 1.4) / nx, (j + m * 1.4) / ny), P((i + 1 - m * 1.4) / nx, (j + m * 1.4) / ny), P((i + 1 - m * 1.4) / nx, (j + 1 - m * 1.4) / ny), P((i + m * 1.4) / nx, (j + 1 - m * 1.4) / ny)]; poly(q, lg(q[0][0], q[0][1], q[2][0], q[2][1], [[0, '#3B62B5'], [.45, '#1B3478'], [1, '#0E1F4F']])); for (var k = 1; k < 4; k++) _ln0(P((i + k / 4) / nx, (j + m) / ny)[0], P((i + k / 4) / nx, (j + m) / ny)[1], P((i + k / 4) / nx, (j + 1 - m) / ny)[0], P((i + k / 4) / nx, (j + 1 - m) / ny)[1], { c: 'rgba(200,220,255,.35)', w: 1 }); } poly([P(.05, .02), P(.4, .02), P(.2, .98), P(.0, .98)], 'rgba(255,255,255,.13)'); }
+function sunR(x, y, r) { glow(x, y, r * 2.8, '#FFC21A'); ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = rg(x, y, 0, r, [[0, '#FFFDF0'], [.55, '#FFE46B'], [1, '#FFB81C']]); ctx.fill(); ctx.restore(); }
+function bat(x, y, w, h, lev, c) { rr(x - w * .22, y - h / 2 - w * .16, w * .44, w * .2, 4, lg(x - w * .2, 0, x + w * .2, 0, [[0, '#6b7280'], [.4, '#f3f4f6'], [1, '#4b5563']])); rr(x - w / 2, y - h / 2, w, h, w * .14, lg(x - w / 2, 0, x + w / 2, 0, [[0, '#2b2f36'], [.3, '#6d747f'], [.55, '#3a3f47'], [1, '#15181c']]), { sh: 10 }); rr(x - w * .34, y - h * .4, w * .68, h * .8, 6, '#101317'); if (lev) rr(x - w * .3, y + h * .38 - h * .76 * lev, w * .6, h * .76 * lev, 5, lg(x - w * .3, 0, x + w * .3, 0, [[0, '#16a34a'], [.35, '#86efac'], [1, '#15803d']])); }
+// คนยืน: (x,y) = จุดกึ่งกลางเท้า สูง H
+function man(x, y, H, o) { o = o || {}; var sk = '#E3AE84', sh = o.c || '#2F6DB5', pt = o.p || '#27324A', u = H / 100, up = o.up || 0; rod([x - 6 * u, y - 46 * u], [x - 8 * u, y - 4 * u], 10 * u, pt); rod([x + 6 * u, y - 46 * u], [x + 8 * u, y - 4 * u], 10 * u, pt); rr(x - 17 * u, y - 5 * u, 15 * u, 6 * u, 3 * u, '#222'); rr(x + 3 * u, y - 5 * u, 15 * u, 6 * u, 3 * u, '#222'); rod([x - 14 * u, y - 72 * u], [x - 20 * u, y - 46 * u], 7 * u, sk); rod([x + 14 * u, y - 72 * u], [x + 20 * u, y - 46 * u], 7 * u, sk); rr(x - 15 * u, y - 80 * u, 30 * u, 38 * u, 9 * u, lg(x - 15 * u, 0, x + 15 * u, 0, [[0, dk(sh, .25)], [.35, lt(sh, .25)], [1, dk(sh, .35)]])); rod([x - 14 * u, y - 74 * u], [x - 17 * u, y - 62 * u], 9 * u, sh); rod([x + 14 * u, y - 74 * u], [x + 17 * u, y - 62 * u], 9 * u, sh); rod([x, y - 86 * u], [x, y - 80 * u], 8 * u, sk); sph(x, y - 92 * u, 8.5 * u, sk); ctx.save(); ctx.beginPath(); ctx.arc(x, y - 93.5 * u, 9 * u, Math.PI * .98, Math.PI * 2.02); ctx.fillStyle = lg(0, y - 102 * u, 0, y - 92 * u, [[0, '#4a3324'], [1, '#1f140d']]); ctx.fill(); ctx.restore(); }
+function coilR(x0, x1, y, r, n, c, front) { var st = (x1 - x0) / n, w = Math.min(st * .5, 14); for (var i = 0; i < n; i++) { var x = x0 + st * (i + .5); ctx.save(); ctx.lineWidth = w; ctx.lineCap = 'butt'; ctx.strokeStyle = lg(0, y - r, 0, y + r, front ? [[0, '#8a4a1c'], [.3, '#F3B27A'], [.6, '#C0702B'], [1, '#6b3410']] : [[0, '#5d3212'], [1, '#4a260c']]); ctx.beginPath(); ctx.ellipse(x, y, st * .42, r, 0, front ? Math.PI * .5 : -Math.PI * .5, front ? Math.PI * 1.5 : Math.PI * .5); ctx.stroke(); ctx.restore(); } }
+function magR(x, y, w, h, left) { var N = '#D32F2F', S = '#1E5FC1'; [[0, left], [1, left === 'N' ? 'S' : 'N']].forEach(q => { var xx = x - w / 2 + q[0] * w / 2, c = q[1] === 'N' ? N : S; rr(xx, y - h / 2, w / 2, h, 4, lg(0, y - h / 2, 0, y + h / 2, [[0, lt(c, .35)], [.3, c], [1, dk(c, .4)]])); W(q[1], xx + w / 4, y + h * .24, { size: h * .62, wt: 700, c: '#fff', align: 'center', free: 1 }); }); }
+function pylon(x, yb, H) { var w = H * .3, t = yb - H; function L(a, b, c, d, k) { _ln0(a, b, c, d, { c: '#5b6470', w: k || 4 }); } L(x - w / 2, yb, x - w * .08, t); L(x + w / 2, yb, x + w * .08, t); for (var i = 0; i < 6; i++) { var u = i / 6, v = (i + 1) / 6, a = w / 2 * (1 - u) + w * .08 * u, b = w / 2 * (1 - v) + w * .08 * v; L(x - a, yb - H * u, x + b, yb - H * v, 2.5); L(x + a, yb - H * u, x - b, yb - H * v, 2.5); } [.62, .78, .92].forEach((u, i) => L(x - w * (.62 - i * .1), yb - H * u, x + w * (.62 - i * .1), yb - H * u, 5)); return [[x + w * .62, yb - H * .62], [x + w * .52, yb - H * .78]]; }
+function houseR(x, yb, w, h) { shadow(x, yb, w * .65, 12); rr(x - w / 2, yb - h, w, h, 2, lg(x - w / 2, 0, x + w / 2, 0, [[0, '#FBF3E4'], [1, '#D9C7A6']])); var R = [[x - w * .62, yb - h], [x, yb - h * 1.75], [x + w * .62, yb - h]]; poly(R, lg(0, yb - h * 1.75, 0, yb - h, [[0, '#C65A36'], [1, '#8C3417']])); ctx.save(); ctx.beginPath(); R.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.clip(); ctx.strokeStyle = 'rgba(60,15,0,.3)'; ctx.lineWidth = 2; for (var yy = yb - h * 1.75; yy < yb - h; yy += h * .1) { ctx.beginPath(); ctx.moveTo(x - w, yy); ctx.lineTo(x + w, yy); ctx.stroke(); } ctx.restore(); rr(x - w * .12, yb - h * .6, w * .24, h * .6, 2, lg(0, yb - h * .6, 0, yb, [[0, '#8B5A2B'], [1, '#5C3817']])); [[-.36, 0], [.2, 0]].forEach(q => rr(x + w * q[0], yb - h * .72, w * .17, h * .3, 2, lg(0, yb - h * .72, 0, yb - h * .4, [[0, '#FFE9A8'], [1, '#F4C95D']]), { s: '#7c6a4a', w: 3 })); }
+function turbine(x, y, r, n, c) { c = c || '#8D99A6'; ctx.save(); ctx.translate(x, y); ctx.beginPath(); ctx.arc(0, 0, r * 1.06, 0, 6.2832); ctx.fillStyle = rg(0, 0, r * .2, r * 1.06, [[0, '#eef2f6'], [.85, '#C7D0D9'], [1, '#6B7785']]); ctx.fill(); for (var i = 0; i < n; i++) { ctx.save(); ctx.rotate(i * 6.2832 / n); ctx.beginPath(); ctx.moveTo(-r * .06, -r * .18); ctx.quadraticCurveTo(-r * .24, -r * .6, -r * .02, -r * .98); ctx.quadraticCurveTo(r * .2, -r * .62, r * .08, -r * .18); ctx.closePath(); ctx.fillStyle = lg(-r * .2, 0, r * .2, 0, [[0, dk(c, .4)], [.5, lt(c, .5)], [1, dk(c, .3)]]); ctx.fill(); ctx.restore(); } ctx.restore(); sph(x, y, r * .22, '#5B6672'); }
+function steam(P, w) { for (var i = 0; i < P.length; i++) { ctx.save(); ctx.fillStyle = rg(P[i][0], P[i][1], 0, w * (1 + i * .12), [[0, 'rgba(255,255,255,.95)'], [.6, 'rgba(226,234,242,.75)'], [1, 'rgba(200,212,224,0)']]); ctx.beginPath(); ctx.arc(P[i][0], P[i][1], w * (1 + i * .12), 0, 6.2832); ctx.fill(); ctx.restore(); } }
+function bx3(x, y, w, h, d, c) { poly([[x, y], [x + d, y - d * .55], [x + w + d, y - d * .55], [x + w, y]], lt(c, .4)); poly([[x + w, y], [x + w + d, y - d * .55], [x + w + d, y + h - d * .55], [x + w, y + h]], dk(c, .35)); poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], lg(x, y, x + w, y + h, [[0, lt(c, .18)], [1, dk(c, .12)]])); }
+
+// ===== ทัศนศาสตร์ (ว30204) — รังสีคำนวณจากสูตร 1/f = 1/s + 1/s' ทั้งหมด =====
+function _u(a, b) { var L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; }
+function rayL(P, Q, c, o) { o = o || {}; _ln0(P[0], P[1], Q[0], Q[1], { c: c, w: o.w || 3.5, dash: o.dash }); if (!o.noArr) { var m = [(P[0] * .45 + Q[0] * .55), (P[1] * .45 + Q[1] * .55)], u = _u(P, Q); arrow(m[0] - u[0] * 6, m[1] - u[1] * 6, m[0] + u[0] * 6, m[1] + u[1] * 6, { c: c, w: 3, head: 15 }); } }
+function rayDir(P, u, L, c, o) { rayL(P, [P[0] + u[0] * L, P[1] + u[1] * L], c, o); }
+function axisL(x1, x2, y) { _ln0(x1, y, x2, y, { c: '#6B7280', w: 2.5 }); }
+function upArr(x, y0, h, c, lab, dx, dash) { var ok = Math.abs(h) > 4; if (ok) { if (dash) _ln0(x, y0, x, y0 - h, { c: c, w: 5, dash: [8, 6] }); arrow(x, y0, x, y0 - h, { c: c, w: 5, head: 18 }); } if (lab) W(lab, x + (dx || 0), h > 0 ? y0 - h - 12 : y0 - h + 34, { size: 24, wt: 700, c: c, align: 'center' }); }
+function tick(x, y, lab, c, below) { _ln0(x, y - 8, x, y + 8, { c: c || INK, w: 3 }); sph(x, y, 4.5, '#222222'); if (lab) W(lab, x, below === false ? y - 16 : y + 34, { size: 22, wt: 700, c: c || INK, align: 'center' }); }
+function mirrorShape(X, Y0, H, f) { var k = (f > 0 ? -1 : 1) * 0.0009 * H, P = []; for (var y = -H; y <= H; y += 4) P.push([X + k * y * y / H, Y0 + y]); path(P, { c: '#5B7A99', w: 6 }); P.forEach(function (p, i) { if (i % 3 === 0) _ln0(p[0] + 3, p[1], p[0] + 14, p[1] - 10, { c: '#8A9AAD', w: 2 }); }); }
+function lensShape(X, Y0, H, f) { ctx.save(); ctx.fillStyle = 'rgba(160,205,235,.45)'; ctx.strokeStyle = '#4F86B0'; ctx.lineWidth = 3; ctx.beginPath(); if (f > 0) { ctx.moveTo(X, Y0 - H); ctx.quadraticCurveTo(X + 34, Y0, X, Y0 + H); ctx.quadraticCurveTo(X - 34, Y0, X, Y0 - H); } else { ctx.moveTo(X - 18, Y0 - H); ctx.lineTo(X + 18, Y0 - H); ctx.quadraticCurveTo(X + 4, Y0, X + 18, Y0 + H); ctx.lineTo(X - 18, Y0 + H); ctx.quadraticCurveTo(X - 4, Y0, X - 18, Y0 - H); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+function _hitX(P, Q, X) { var t = (X - P[0]) / (Q[0] - P[0]); return [X, P[1] + t * (Q[1] - P[1])]; }
+// กระจกโค้ง หันหน้าไปทางซ้าย: f > 0 เว้า, f < 0 นูน · s = ระยะวัตถุ (px) · h = ความสูงวัตถุ (px)
+function mirrorDiagram(X, Y0, f, s, h, o) {
+  o = o || {}; var sp = 1 / (1 / f - 1 / s), hi = -h * sp / s, O = [X - s, Y0 - h], I = [X - sp, Y0 - hi], F = [X - f, Y0], C = [X - 2 * f, Y0], L = o.len || 520;
+  if (!o.noShape) mirrorShape(X, Y0, o.H || 150, f);
+  var M1 = [X, Y0 - h]; rayL(O, M1, OR); var u1 = f > 0 ? _u(M1, F) : _u(F, M1); if (f > 0 && sp > 0) rayDir(M1, u1, Math.max(L, Math.hypot(I[0] - M1[0], I[1] - M1[1]) + 60), OR); else { rayDir(M1, u1, L * .7, OR); if (!o.noBack) _ln0(M1[0], M1[1], I[0], I[1], { c: OR, w: 2.5, dash: [8, 7] }); }
+  var M2 = _hitX(O, C, X), Hm = o.H || 150;
+  if (f > 0 && Math.abs(M2[1] - Y0) > Hm && s > f) { var M3 = _hitX(O, F, X); rayL(O, M3, BL); rayL(M3, [Math.min(I[0], O[0]) - 60, M3[1]], BL); return { sp: sp, hi: hi, O: O, I: I, F: F, C: C }; }
+  if (Math.abs(C[0] - O[0]) > 2) { rayL(O, M2, BL); if (f > 0 && sp > 0) { var u2r = _u(M2, C), dd = Math.max(Math.hypot(I[0] - M2[0], I[1] - M2[1]), Math.hypot(O[0] - M2[0], O[1] - M2[1])) + 50; rayDir(M2, u2r, dd, BL); } else { var u2 = _u(M2, O); rayDir(M2, u2, L * .6, BL); if (!o.noBack) _ln0(M2[0], M2[1], f > 0 ? I[0] : C[0], f > 0 ? I[1] : C[1], { c: BL, w: 2.5, dash: [8, 7] }); } }
+  return { sp: sp, hi: hi, O: O, I: I, F: F, C: C };
+}
+// เลนส์บาง แสงมาจากซ้าย: f > 0 นูน, f < 0 เว้า
+function lensDiagram(X, Y0, f, s, h, o) {
+  o = o || {}; var sp = 1 / (1 / f - 1 / s), hi = -h * sp / s, O = [X - s, Y0 - h], I = [X + sp, Y0 - hi], F2 = [X + f, Y0], L = o.len || 520;
+  if (!o.noShape) lensShape(X, Y0, o.H || 150, f);
+  var M1 = [X, Y0 - h]; rayL(O, M1, OR); var u1 = f > 0 ? _u(M1, F2) : _u(F2, M1); var Lr = sp > 0 ? Math.max(L, Math.hypot(I[0] - M1[0], I[1] - M1[1]) + 60) : L * .75; rayDir(M1, u1, Lr, OR); if (sp < 0) _ln0(M1[0], M1[1], f > 0 ? I[0] : F2[0], f > 0 ? I[1] : F2[1], { c: OR, w: 2.5, dash: [8, 7] });
+  var u2 = _u(O, [X, Y0]); rayL(O, [X, Y0], BL); rayDir([X, Y0], u2, sp > 0 ? Math.max(L, Math.hypot(I[0] - X, I[1] - Y0) + 60) : L * .75, BL); if (sp < 0) _ln0(X, Y0, I[0], I[1], { c: BL, w: 2.5, dash: [8, 7] });
+  return { sp: sp, hi: hi, O: O, I: I };
+}
+// ---- แผนภาพกรณีภาพ (2 รังสีหลัก ใช้ได้ทุกตำแหน่งวัตถุ) ----
+function _clipEnd(P, u, W_, H_) { var t = 1e4; [[0, 12, W_ - 12], [1, 12, H_ - 12]].forEach(function (a) { var k = a[0]; if (u[k] > 1e-9) t = Math.min(t, (a[2] - P[k]) / u[k]); else if (u[k] < -1e-9) t = Math.min(t, (a[1] - P[k]) / u[k]); }); return [P[0] + u[0] * t, P[1] + u[1] * t]; }
+// กระจก (หันหน้าซ้าย) f>0 เว้า f<0 นูน · s=f ได้ (ไม่เกิดภาพ) · คืน {I, hi, sp}
+function caseM(X, Y0, f, s, h, W_, H_, o) {
+  o = o || {}; mirrorShape(X, Y0, o.H || 110, f); var O = [X - s, Y0 - h], M1 = [X, Y0 - h], P = [X, Y0], F = [X - f, Y0];
+  var u1 = f > 0 ? _u(M1, F) : _u(F, M1), u2 = _u(P, [X - s, Y0 + h]);
+  rayL(O, M1, OR); rayL(O, P, BL);
+  var inf = Math.abs(s - f) < 1e-6, sp = inf ? Infinity : 1 / (1 / f - 1 / s), hi = inf ? 0 : -h * sp / s, I = [X - sp, Y0 - hi];
+  rayL(M1, _clipEnd(M1, u1, W_, H_), OR); rayL(P, _clipEnd(P, u2, W_, H_), BL);
+  if (!inf && sp < 0) { _ln0(M1[0], M1[1], I[0], I[1], { c: OR, w: 2.5, dash: [8, 7] }); _ln0(P[0], P[1], I[0], I[1], { c: BL, w: 2.5, dash: [8, 7] }); }
+  upArr(O[0], Y0, h, INK, ''); if (!inf) upArr(I[0], Y0, hi, RED, '', 0, sp < 0);
+  return { I: I, hi: hi, sp: sp, inf: inf };
+}
+// เลนส์ (แสงจากซ้าย) f>0 นูน f<0 เว้า
+function caseL(X, Y0, f, s, h, W_, H_, o) {
+  o = o || {}; lensShape(X, Y0, o.H || 110, f); var O = [X - s, Y0 - h], M1 = [X, Y0 - h], P = [X, Y0], F2 = [X + f, Y0];
+  var u1 = f > 0 ? _u(M1, F2) : _u(F2, M1), u2 = _u(O, P);
+  rayL(O, M1, OR); rayL(O, P, BL);
+  var inf = Math.abs(s - f) < 1e-6, sp = inf ? Infinity : 1 / (1 / f - 1 / s), hi = inf ? 0 : -h * sp / s, I = [X + sp, Y0 - hi];
+  rayL(M1, _clipEnd(M1, u1, W_, H_), OR); rayL(P, _clipEnd(P, u2, W_, H_), BL);
+  if (!inf && sp < 0) { _ln0(M1[0], M1[1], I[0], I[1], { c: OR, w: 2.5, dash: [8, 7] }); _ln0(P[0], P[1], I[0], I[1], { c: BL, w: 2.5, dash: [8, 7] }); }
+  upArr(O[0], Y0, h, INK, ''); if (!inf) upArr(I[0], Y0, hi, RED, '', 0, sp < 0);
+  return { I: I, hi: hi, sp: sp, inf: inf };
+}
+function _tk(x, Y0, lab, dx) { tick(x, Y0, ''); W(lab, x + (dx || 0), Y0 + 36, { size: 22, wt: 700, c: INK, align: 'center' }); }
+function ticksM(X, Y0, f, off) { off = off || {}; var a = Math.abs(f), sg = f > 0 ? -1 : 1; _tk(X + sg * a, Y0, 'F', off.F); _tk(X + sg * 2 * a, Y0, 'C', off.C); }
+function ticksL(X, Y0, f, off) { off = off || {}; var a = Math.abs(f); [[-2, '2F', off.a], [-1, 'F', off.b], [1, 'F', off.c], [2, '2F', off.d]].forEach(function (q) { _tk(X + q[0] * a, Y0, q[1], q[2]); }); }
+function eye2(x, y) { ctx.save(); ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 18, y); ctx.quadraticCurveTo(x, y - 16, x + 18, y); ctx.quadraticCurveTo(x, y + 16, x - 18, y); ctx.fill(); ctx.stroke(); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x + 4, y, 5, 0, 6.2832); ctx.fill(); ctx.restore(); }
+// ---- ชิ้นส่วนภาพโจทย์ (รอบ 5) ----
+function chg(x, y, sg, lab, r, dy) { r = r || 20; var c = sg > 0 ? '#C8342C' : sg < 0 ? '#2F62B0' : '#9AA0A6'; sph(x, y, r, c); var s = sg > 0 ? '+' : sg < 0 ? '−' : '0'; W(s, x, y + 9, { size: 28, wt: 700, c: '#FFFFFF', align: 'center', free: 1 }); if (lab) W(lab, x, y + r + (dy || 30), { size: 22, wt: 700, c: INK, align: 'center' }); }
+function dimH(x1, x2, y, lab, c, up) { c = c || BL; _ln0(x1, y - 9, x1, y + 9, { c: c, w: 2 }); _ln0(x2, y - 9, x2, y + 9, { c: c, w: 2 }); var m = (x1 + x2) / 2; arrow(m, y, x1, y, { c: c, w: 2.5, head: 10 }); arrow(m, y, x2, y, { c: c, w: 2.5, head: 10 }); if (lab) W(lab, m, up === false ? y + 30 : y - 10, { size: 22, wt: 700, c: c, align: 'center' }); }
+function dimY(x, y1, y2, lab, c, left) { c = c || BL; _ln0(x - 9, y1, x + 9, y1, { c: c, w: 2 }); _ln0(x - 9, y2, x + 9, y2, { c: c, w: 2 }); var m = (y1 + y2) / 2; arrow(x, m, x, y1, { c: c, w: 2.5, head: 10 }); arrow(x, m, x, y2, { c: c, w: 2.5, head: 10 }); if (lab) W(lab, left ? x - 14 : x + 14, m + 8, { size: 22, wt: 700, c: c, align: left ? 'right' : 'left' }); }
+function candle(x, yb, h) { rr(x - 9, yb - h, 18, h, 3, '#F3E2B8', { s: '#B08A3E', w: 2 }); ctx.save(); ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.ellipse(x, yb - h - 12, 7, 13, 0, 0, 6.2832); ctx.fill(); ctx.restore(); }
+function screenS(x, y1, y2) { rr(x - 5, y1, 10, y2 - y1, 2, '#9CA3AF', { s: '#4B5563', w: 2 }); }
+function qBox(x, y, h, lab) { rr(x - 20, y - h, 40, 2 * h, 6, 'rgba(160,205,235,.35)', { s: '#4F86B0', w: 3 }); W(lab || '?', x, y + 12, { size: 34, wt: 700, c: '#3D6A90', align: 'center', free: 1 }); }
+function eyeR(x, y) { eye2(x, y); }
+function zone(x1, x2, y, c, lab, dash) { _ln0(x1, y, x2, y, { c: c, w: 12, dash: dash }); if (lab) W(lab, (x1 + x2) / 2, y + 34, { size: 20, wt: 700, c: c, align: 'center' }); }
+function arc3(P, Q, hgt, c, dash) { var M = [(P[0] + Q[0]) / 2, Math.min(P[1], Q[1]) - hgt]; ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 3.5; if (dash) ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.quadraticCurveTo(M[0], M[1], Q[0], Q[1]); ctx.stroke(); ctx.restore(); var u = _u(M, Q); arrow(Q[0] - u[0] * 18, Q[1] - u[1] * 18, Q[0], Q[1], { c: c, w: 3, head: 14 }); }
+
+// ===== ชิ้นส่วนไฟฟ้าสถิต 3D (เพิ่ม 17 ธ.ค. 2569 สำหรับเล่มหัวข้อย่อย 1 ยังไม่เคยทดสอบในคลิป) =====
+// ประจุเล็กบนผิววัตถุ (ไม่ลงทะเบียนป้าย เพราะตั้งใจอยู่บนวัตถุ)
+function q3(x, y, sg, r) { r = r || 11; var c = sg > 0 ? '#C8342C' : '#2F62B0'; sph(x, y, r, c); W(sg > 0 ? '+' : '−', x, y + r * .48, { size: r * 1.55, wt: 700, c: '#FFFFFF', align: 'center', free: 1 }); }
+// ทรงกลมโลหะบนขาฉนวน ฐานแตะพื้นที่ yF · คืน {c:[x,y], r, top} · ป้ายชื่ออยู่ในลูก ป้ายประจุอยู่ใต้ฐาน
+function ballStand(x, yF, r, name, qtxt, o) {
+  o = o || {}; var H = o.h || r * 2.2, yb = yF - H - r * .92;
+  shadow(x + 6, yF + 2, r * 1.15, r * .22);
+  cyl(x, yF - 14, r * 1.5, 12, '#5C636B', { e: r * .28 });                       // ฐาน
+  cyl(x, yF - 14 - H, r * .34, H, '#E8C98A', { e: r * .08 });                     // ขาฉนวน (พลาสติกสีครีม)
+  FIG.solids.push({ name: 'ขาฉนวน ' + name, poly: [[x - r * .75, yF], [x + r * .75, yF], [x + r * .17, yF - 14 - H], [x - r * .17, yF - 14 - H]] });
+  sph(x, yb, r, o.c || '#AEB8C3', { sh: 10 });                                     // ลูกโลหะ
+  ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.ellipse(x - r * .38, yb - r * .42, r * .2, r * .12, -0.6, 0, 6.2832); ctx.fill(); ctx.restore();
+  FIG.solids.push({ name: 'ทรงกลม ' + name, c: [x, yb], r: r });
+  if (name) W(name, x, yb + 13, { size: o.ns || 36, wt: 700, c: INK, align: 'center', free: 1 });
+  if (qtxt) W(qtxt, x, yF + (o.qdy || 40), { size: o.qs || 30, wt: 700, c: o.qc || INK, align: 'center' });
+  return { c: [x, yb], r: r, top: yb - r };
+}
+// จุดบนผิวลูก n จุด สำหรับวางประจุ (กระจายเป็นวง ไม่ซ้อนกัน)
+function ringPts(c, r, n, k) { k = k || .62; var P = []; for (var i = 0; i < n; i++) { var a = -Math.PI / 2 + i * 2 * Math.PI / n; P.push([c[0] + k * r * Math.cos(a), c[1] + k * r * Math.sin(a)]); } return P; }
+// วางประจุ plus ตัวบวก minus ตัวลบ สลับกันบนวงรีสองวง แล้วนับซ้ำว่าวาดครบ (แบบเดียวกับฟังก์ชัน SVG เดิมของเล่ม)
+function chargesIn(cx, cy, rx, ry, plus, minus, r) {
+  var seq = [], p = plus, m = minus; while (p || m) { if (p) { seq.push(1); p--; } if (m) { seq.push(-1); m--; } }
+  var n = seq.length, outer = Math.min(n, n <= 10 ? 8 : 10), inner = n - outer, cnt = [0, 0];
+  for (var i = 0; i < outer; i++) { var a = 2 * Math.PI * i / outer - Math.PI / 2; q3(cx + rx * .62 * Math.cos(a), cy + ry * .62 * Math.sin(a), seq[i], r); cnt[seq[i] > 0 ? 0 : 1]++; }
+  for (var j = 0; j < inner; j++) { var b = 2 * Math.PI * j / Math.max(inner, 1) + .4; q3(cx + rx * .24 * Math.cos(b), cy + ry * .24 * Math.sin(b), seq[outer + j], r); cnt[seq[outer + j] > 0 ? 0 : 1]++; }
+  if (cnt[0] !== plus || cnt[1] !== minus) FIG.errs.push('จำนวนประจุที่วาดไม่ตรง');
+}
+function _ell(cx, cy, rx, ry) { var P = []; for (var i = 0; i < 24; i++) P.push([cx + rx * Math.cos(i / 24 * 6.2832), cy + ry * Math.sin(i / 24 * 6.2832)]); return P; }
+function balloon3(cx, cy, rx, ry, c, sl) {
+  c = c || '#F6A8A0'; sl = sl || 90; ctx.save(); ctx.strokeStyle = MUTE; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx, cy + ry + 8); ctx.bezierCurveTo(cx - 14, cy + ry + sl * .45, cx + 14, cy + ry + sl * .67, cx, cy + ry + sl); ctx.stroke(); ctx.restore(); FIG.segs.push([cx, cy + ry + 8, cx, cy + ry + sl]);
+  poly([[cx - 8, cy + ry + 10], [cx + 8, cy + ry + 10], [cx, cy + ry - 2]], dk(c, .25));
+  sph(cx, cy, rx, c, { ry: ry, sh: 10 });
+  ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(cx - rx * .4, cy - ry * .45, rx * .16, ry * .1, -0.5, 0, 6.2832); ctx.fill(); ctx.restore();
+  FIG.solids.push({ name: 'ลูกโป่ง', poly: _ell(cx, cy, rx, ry) });
+}
+function hair3(cx, cy, w, h) {
+  var x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 8; ctx.beginPath(); ctx.moveTo(x0, y1); ctx.quadraticCurveTo(x0, y0, cx, y0); ctx.quadraticCurveTo(x1, y0, x1, y1); ctx.closePath();
+  ctx.fillStyle = lg(0, y0, 0, y1, [[0, '#5B463C'], [1, '#2E231E']]); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.strokeStyle = 'rgba(190,160,140,.55)'; ctx.lineWidth = 2; for (var k = -4; k <= 4; k++) { ctx.beginPath(); ctx.moveTo(cx + k * w / 10, y0 + h * .18); ctx.quadraticCurveTo(cx + k * w / 10 + 10, cy, cx + k * w / 10, y1 - 4); ctx.stroke(); } ctx.restore();
+  FIG.solids.push({ name: 'ผม', poly: [[x0, y1], [x0 + w * .1, y0 + h * .2], [cx, y0], [x1 - w * .1, y0 + h * .2], [x1, y1]] });
+}
+// แท่งพีวีซี / แท่งแก้ว จาก A ไป B
+function pvc3(A, B, w) { rod(A, B, w || 26, '#B9C0CA', { sh: 6 }); _reg('แท่ง', A, B, w || 26); }
+function glass3(A, B, w) { ctx.save(); ctx.globalAlpha = .85; rod(A, B, w || 26, '#A9DCEB', { sh: 6 }); ctx.restore(); _reg('แท่งแก้ว', A, B, w || 26); }
+function _reg(n, A, B, w) { var L = Math.hypot(B[0] - A[0], B[1] - A[1]), nx = -(B[1] - A[1]) / L * w / 2, ny = (B[0] - A[0]) / L * w / 2; FIG.solids.push({ name: n, poly: [[A[0] + nx, A[1] + ny], [B[0] + nx, B[1] + ny], [B[0] - nx, B[1] - ny], [A[0] - nx, A[1] - ny]] }); }
+// ผ้า (ขนสัตว์หรือไหม) ก้อนนุ่ม
+function cloth3(cx, cy, s, c, silk) {
+  c = c || '#D8C4A0'; var P = [[-1, -.9], [0, -1.25], [1, -.9], [.8, 0], [1.1, .9], [0, 1.15], [-1.1, .9], [-.8, 0]].map(function (q) { return [cx + q[0] * s, cy + q[1] * s]; });
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 8; ctx.beginPath(); P.forEach(function (q, i) { var n = P[(i + 1) % P.length], mx = (q[0] + n[0]) / 2, my = (q[1] + n[1]) / 2; i ? ctx.quadraticCurveTo(q[0], q[1], mx, my) : ctx.moveTo(mx, my); });
+  ctx.closePath(); ctx.fillStyle = lg(cx - s, cy - s, cx + s, cy + s, silk ? [[0, lt(c, .5)], [.45, c], [.55, lt(c, .35)], [1, dk(c, .25)]] : [[0, lt(c, .25)], [1, dk(c, .3)]]); ctx.fill(); ctx.restore();
+  if (!silk) { ctx.save(); ctx.beginPath(); P.forEach(function (q, i) { i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.clip(); noise(cx - s * 1.2, cy - s * 1.3, s * 2.4, s * 2.6, 260, '#5a4630', .35, 5); ctx.restore(); }
+  FIG.solids.push({ name: 'ผ้า', poly: P });
+}
+function comb3(cx, cy, w) {
+  w = w || 200; rr(cx - w / 2, cy - 26, w, 26, 6, lg(0, cy - 26, 0, cy, [[0, '#55657A'], [1, '#26313F']]), { sh: 5 });
+  for (var x = cx - w / 2 + 8; x < cx + w / 2 - 4; x += 13) rr(x, cy - 2, 6, 44, 3, '#334155');
+  FIG.solids.push({ name: 'หวี', poly: [[cx - w / 2, cy - 26], [cx + w / 2, cy - 26], [cx + w / 2, cy + 42], [cx - w / 2, cy + 42]] });
+}
+function sweater3(cx, cy, s) {
+  s = s || 1; var P = [[-52, -60], [-104, -32], [-88, 12], [-60, 0], [-60, 80], [60, 80], [60, 0], [88, 12], [104, -32], [52, -60], [30, -48], [0, -42], [-30, -48]].map(function (q) { return [cx + q[0] * s, cy + q[1] * s]; });
+  poly(P, lg(cx, cy - 60 * s, cx, cy + 80 * s, [[0, '#A8D3AD'], [1, '#5E9B67']]), { sh: 8 });
+  ctx.save(); ctx.strokeStyle = 'rgba(40,80,45,.45)'; ctx.lineWidth = 2.5; [cy + 20 * s, cy + 44 * s, cy + 68 * s].forEach(function (y) { ctx.beginPath(); ctx.moveTo(cx - 56 * s, y); ctx.lineTo(cx + 56 * s, y); ctx.stroke(); }); ctx.restore();
+  FIG.solids.push({ name: 'เสื้อ', poly: P });
+}
+// ขาตั้งแขวน: เสาที่ x ฐานที่ yF คานยาวไปถึง xh ที่ความสูง yt คืนจุดปลายคาน
+function gallows(x, yF, yt, xh) {
+  rr(x - 40, yF - 12, 80, 12, 4, '#5C636B', { sh: 4 }); rod([x, yF - 10], [x, yt], 12, '#8A929C'); rod([x, yt], [xh, yt], 10, '#8A929C');
+  FIG.solids.push({ name: 'ขาตั้ง', poly: [[x - 6, yF], [x + 6, yF], [x + 6, yt - 5], [xh, yt - 5], [xh, yt + 5], [x - 6, yt + 5]] }); return [xh, yt];
+}
+// ลูกพิทเล็กมีประจุ
+function pith3(x, y, r, sg) { sph(x, y, r, '#F4F1EA', { sh: 4 }); if (sg) W(sg > 0 ? '+' : '−', x, y + r * .5, { size: r * 1.5, wt: 700, c: sg > 0 ? '#C8342C' : '#2F62B0', align: 'center', free: 1 }); FIG.solids.push({ name: 'ลูกพิท', c: [x, y], r: r }); }
+// แถวทรงกลมบนขาฉนวน สำหรับภาพโจทย์ items = [[ชื่อ, ประจุ], ...] rs = รัศมีแต่ละลูก
+function qballs(items, rs, dx, x0, yF) {
+  rs = rs || items.map(function () { return 36; }); dx = dx || 184; x0 = x0 || 110; yF = yF || 160;
+  items.forEach(function (s, i) { ballStand(x0 + dx * i, yF, rs[i], s[0], s[1], { h: Math.min(rs[i] * 1.4, yF - 1.92 * rs[i] - 12), ns: rs[i] < 30 ? 26 : 32, qs: 28, qdy: 36 }); });
+}
+
+// อิเล็กโทรสโคปแผ่นโลหะบาง: ฐานไม้ กล่องกระจก แกนโลหะผ่านจุกยาง จานโลหะด้านบน แผ่นโลหะบาง 2 แผ่นปลายแกน
+// x = กึ่งกลาง yF = พื้น s = ขนาด (1 = กล่องกว้าง 120) spread = มุมกางของแผ่นแต่ละข้าง (องศา จากแนวดิ่ง) คืนจุดกึ่งกลางจาน
+function electroscope3(x, yF, s, spread, PR) {
+  s = s || 1; var PRr = PR || 36 * s, w = 120 * s, h = 96 * s, yb = yF - 10 * s, yt = yb - h, pY = yt - 26 * s, rB = yb - 30 * s;
+  shadow(x + 6, yF + 2, w * .62, 8);
+  rr(x - w * .62, yb, w * 1.24, 10 * s, 3, lg(0, yb, 0, yF, [[0, '#C79A62'], [1, '#8A6236']]), { sh: 4 });            // ฐานไม้
+  rr(x - w / 2, yt, w, h, 6, 'rgba(190,220,240,.28)', { s: '#7FA6C2', w: 3 });                                          // กล่องกระจก
+  ctx.save(); ctx.globalAlpha = .55; rr(x - w / 2 + 8, yt + 8, 10, h - 16, 4, 'rgba(255,255,255,.9)'); ctx.restore();   // แสงสะท้อนกระจก
+  cyl(x, yt - 2, 26 * s, 12 * s, '#4A3A2E', { e: 4 * s });                                                               // จุกยาง (ฉนวน)
+  rod([x, pY + 4], [x, rB], 6 * s, '#C9A227');                                                                          // แกนโลหะ
+  ctx.save(); ctx.fillStyle = lg(x - PRr, 0, x + PRr, 0, [[0, '#8C7A3A'], [.45, '#F3DE8A'], [1, '#9C8640']]); ctx.beginPath(); ctx.ellipse(x, pY, PRr, 9 * s, 0, 0, 6.2832); ctx.fill(); ctx.strokeStyle = '#6E5E28'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();   // จาน
+  var L = 30 * s, a = (spread || 0) * Math.PI / 180;
+  [-1, 1].forEach(function (k) { var e = [x + k * (3 * s + L * Math.sin(a)), rB + L * Math.cos(a)]; ctx.save(); ctx.strokeStyle = '#D8B436'; ctx.lineWidth = 5 * s; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(x + k * 3 * s, rB); ctx.lineTo(e[0], e[1]); ctx.stroke(); ctx.restore(); });
+  FIG.solids.push({ name: 'อิเล็กโทรสโคป', poly: [[x - w / 2, yt], [x + w / 2, yt], [x + w / 2, yF], [x - w / 2, yF]] }, { name: 'จาน', poly: [[x - PRr, pY - 9 * s], [x + PRr, pY - 9 * s], [x + PRr, pY + 9 * s], [x - PRr, pY + 9 * s]] });
+  return { plate: [x, pY], pr: PRr, leaf: [x, rB], top: yt };
+}
+</script>
+<script>var PROB = {"สอน 1": "ถูลูกโป่งที่เป็นกลางกับผมแห้งที่เป็นกลาง แล้วพบว่าลูกโป่งมีประจุลบ อิเล็กตรอนย้ายจากอะไรไปอะไร ผมมีประจุชนิดใด และเมื่อยกลูกโป่งขึ้น เส้นผมจะลอยตามหรือถูกผลักออก", "ลองทำ 1": "ถูแท่งแก้วที่เป็นกลางด้วยผ้าไหมที่เป็นกลาง แล้วพบว่าแท่งแก้วมีประจุบวก อิเล็กตรอนย้ายจากอะไรไปอะไร ผ้าไหมมีประจุชนิดใด และเมื่อนำผ้าไหมเข้าใกล้แท่งแก้ว จะดูดหรือผลักกัน", "สอน 2ก": "ลูกโป่งมีประจุ −4.8 nC ลูกโป่งมีอิเล็กตรอนเกินอยู่กี่ตัว", "ลองทำ 2ก": "หวีพลาสติกมีประจุ −3.2 nC หวีมีอิเล็กตรอนเกินอยู่กี่ตัว", "สอน 2ข": "นักเรียนคนหนึ่งรายงานว่าวัดประจุของหยดน้ำมันได้ −2.4 × 10⁻¹⁹ C ค่านี้เป็นไปได้หรือไม่ เพราะเหตุใด", "ลองทำ 2ข": "วัตถุชิ้นหนึ่งมีประจุ +4.0 × 10⁻¹⁹ C ค่านี้เป็นไปได้หรือไม่ เพราะเหตุใด", "สอน 3": "ถูแท่งพีวีซีที่เป็นกลางด้วยผ้าขนสัตว์ที่เป็นกลาง แท่งพีวีซีมีประจุ −6.4 nC ผ้าขนสัตว์มีประจุเท่าใด และอิเล็กตรอนย้ายจากอะไรไปอะไร จำนวนกี่ตัว", "ลองทำ 3": "ถูแท่งแก้วที่เป็นกลางด้วยผ้าไหมที่เป็นกลาง แท่งแก้วมีประจุ +8.0 nC ผ้าไหมมีประจุเท่าใด และอิเล็กตรอนย้ายจากอะไรไปอะไร จำนวนกี่ตัว", "สอน 4ก": "ทรงกลมโลหะ A และ B ขนาดเท่ากัน ตั้งบนขาฉนวน A มีประจุ +6.4 nC B มีประจุ −3.2 nC นำมาแตะกันแล้วแยกออก หลังแยกแต่ละลูกมีประจุเท่าใด อิเล็กตรอนย้ายจากลูกใดไปลูกใด กี่ตัว", "ลองทำ 4ก": "ทรงกลมโลหะ A และ B ขนาดเท่ากัน ตั้งบนขาฉนวน A มีประจุ +7.0 μC B มีประจุ −1.0 μC นำมาแตะกันแล้วแยกออก หลังแยกแต่ละลูกมีประจุเท่าใด อิเล็กตรอนย้ายจากลูกใดไปลูกใด กี่ตัว", "สอน 4ข": "ทรงกลมโลหะ A B และ C ขนาดเท่ากันบนขาฉนวน มีประจุ +12 nC 0 และ −4.0 nC ตามลำดับ นำ A แตะ B แล้วแยก จากนั้นนำ B แตะ C แล้วแยก สุดท้ายนำ C แตะ A แล้วแยก ทรงกลม A มีประจุสุดท้ายเท่าใด", "ลองทำ 4ข": "ทรงกลมโลหะ A B และ C ขนาดเท่ากันบนขาฉนวน มีประจุ +16 nC 0 และ −8.0 nC ตามลำดับ นำ A แตะ B แล้วแยก จากนั้นนำ B แตะ C แล้วแยก สุดท้ายนำ C แตะ A แล้วแยก ทรงกลม A มีประจุสุดท้ายเท่าใด", "สอน 4ค": "ทรงกลมโลหะ A B และ C ขนาดเท่ากันบนขาฉนวน A มีประจุ q ส่วน B และ C เป็นกลาง นำ A แตะ B แล้วแยก จากนั้นนำ B แตะ C แล้วแยก พบว่า C มีประจุ +2.0 μC ประจุ q เดิมของ A เท่าใด", "ลองทำ 4ค": "ทรงกลมโลหะ A B และ C ขนาดเท่ากันบนขาฉนวน A มีประจุ q ส่วน B และ C เป็นกลาง นำ A แตะ B แล้วแยก จากนั้นนำ B แตะ C แล้วแยก พบว่า C มีประจุ −1.5 μC ประจุ q เดิมของ A เท่าใด"};</script>
+<script>// ส่วนกลางของเดโม: จัดเวที ปุ่มเลือกโจทย์ และรูปแบบตัวเลข
+var STAGE = { BW: 892, BH: 420, K: 1, s: 1, o: [0, 0], onfit: null };
+function supN(n) { return String(n).split('').map(function (c) { return c === '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[+c]; }).join(''); }
+function sci(x) {     // 2 ตัวเลขนัยสำคัญถ้าลงตัว ไม่ลงตัวใช้ 3 ตัว
+  x = Math.abs(x); var b = Math.floor(Math.log10(x) + 1e-9), m = x / Math.pow(10, b), d = Math.abs(Math.round(m * 10) / 10 - m) < 1e-6 ? 1 : 2, r = Math.round(m * Math.pow(10, d)) / Math.pow(10, d);
+  if (r >= 10) { r /= 10; b++; } return r.toFixed(d) + ' × 10' + supN(b); }
+function fq(v, u) { if (Math.abs(v) < 1e-9) return '0'; var a = Math.abs(v), s = a >= 10 && Math.abs(a - Math.round(a)) < 1e-9 ? String(Math.round(a)) : a.toFixed(1); return (v > 0 ? '+' : '−') + s + (u ? ' ' + u : ''); }
+function stageFit() {
+  var wr = document.getElementById('wrap'), W_ = wr.clientWidth, H_ = wr.clientHeight, d = window.devicePixelRatio || 1;
+  var K = Math.min(W_ / STAGE.BW, H_ / STAGE.BH); cv = document.getElementById('c');
+  cv.width = STAGE.BW * K * d; cv.height = STAGE.BH * K * d; cv.style.width = STAGE.BW * K + 'px'; cv.style.height = STAGE.BH * K + 'px';
+  var ox = (W_ - STAGE.BW * K) / 2, oy = (H_ - STAGE.BH * K) / 2; cv.style.left = ox + 'px'; cv.style.top = oy + 'px';
+  ctx = cv.getContext('2d'); STAGE.K = K; STAGE.s = K * d; STAGE.o = [ox, oy]; if (STAGE.onfit) STAGE.onfit(K, ox, oy);
+}
+function stageBegin() { FIG = { solids: [], labels: [], segs: [], errs: [] }; ctx.setTransform(STAGE.s, 0, 0, STAGE.s, 0, 0); ctx.clearRect(0, 0, STAGE.BW, STAGE.BH); }
+function stageStart(loop) { window.onresize = stageFit; document.fonts.load('700 26px Mali').finally(function () { stageFit(); (function f(t) { loop(t); requestAnimationFrame(f); })(performance.now()); }); }
+// names: รายชื่อปุ่ม · ข้อความโจทย์ดึงจาก PROB (ข้อมูล.py ของเล่ม) ถ้าไม่มีใช้ extra[ชื่อ]
+function presetBar(names, pick, extra) {
+  var box = document.getElementById('presets'); box.innerHTML = '<span class="t">โจทย์</span>';
+  names.forEach(function (n) { var b = document.createElement('button'); b.textContent = n; b.onclick = function () {
+    [].forEach.call(box.querySelectorAll('button'), function (c) { c.classList.toggle('on', c === b); });
+    document.getElementById('prob').textContent = (extra && extra[n]) || PROB[n] || ''; pick(n); }; box.appendChild(b); });
+  box.querySelector('button').click();
+}
+// ป้ายเศษส่วนซ้อนบนล่าง (เช่น q ส่วน 4) ถ้า den = 1 เขียนตัวเศษตัวเดียว
+function fracLab(num, den, x, y, sz, c) {
+  if (den === 1) { W(num, x, y, { size: sz, wt: 700, c: c, align: 'center', free: 1 }); return; }
+  font(sz, 700, FM); var w = Math.max(ctx.measureText(num).width, ctx.measureText(String(den)).width) + 8;
+  W(num, x, y - sz * .62, { size: sz, wt: 700, c: c, align: 'center', free: 1 }); _ln0(x - w / 2, y - sz * .45, x + w / 2, y - sz * .45, { c: c, w: 2.5 });
+  W(String(den), x, y + sz * .5, { size: sz, wt: 700, c: c, align: 'center', free: 1 });
+}
+</script>
+<script>
+var BW = 892, BH = 400, K = 1;              // พิกัดเดียวกับภาพในเล่ม (stillFig 892 × 400)
+var MODE = null;                            // โจทย์ที่เลือก: null = สาธิตอิสระ
+var n = 1, E = 0, MAXN = 6, MAXE = 12, BAL = 12;
+var X0 = 150, X1 = 600, yT = 100, yB = 330, xd = 380, R = 20;
+var y = 215, v = 0;                         // ตำแหน่งหยด (พิกัดภาพ)
+function fit() {
+  var wr = document.getElementById('wrap'), W_ = wr.clientWidth, H_ = wr.clientHeight;
+  K = Math.min(W_ / BW, H_ / BH); var dpr = window.devicePixelRatio || 1;
+  cv = document.getElementById('c'); cv.width = BW * K * dpr; cv.height = BH * K * dpr;
+  cv.style.width = BW * K + 'px'; cv.style.height = BH * K + 'px';
+  var ox = (W_ - BW * K) / 2, oy = (H_ - BH * K) / 2; cv.style.left = ox + 'px'; cv.style.top = oy + 'px';
+  ctx = cv.getContext('2d'); window._s = K * dpr; window._o = [ox, oy];
+  var t = document.getElementById('tag'); t.style.left = ox + 4 * K + 'px'; t.style.top = oy + 4 * K + 'px'; t.style.fontSize = 20 * K + 'px';
+  var c = document.getElementById('call'); c.style.left = ox + (MODE ? 652 : 628) * K + 'px'; c.style.top = oy + (MODE ? 8 : 170) * K + 'px'; c.style.fontSize = 17 * K + 'px';
+}
+function slots(xa, xb, k, skip) {           // วางประจุ k ตัวกระจายเท่ากันบนแผ่น เว้นช่วงรูของแผ่นบน
+  var P = []; if (k <= 0) return P;
+  var L = xb - xa - 40, cand = [];
+  for (var i = 0; i < 60; i++) { var x = xa + 20 + L * i / 59; if (!skip || Math.abs(x - xd) > 32) cand.push(x); }
+  for (var j = 0; j < k; j++) P.push(cand[Math.round((j + 0.5) * cand.length / k - 0.5)]);
+  return P;
+}
+function frame() {
+  FIG = { solids: [], labels: [], segs: [], errs: [] };
+  ctx.setTransform(_s, 0, 0, _s, 0, 0); ctx.clearRect(0, 0, BW, BH);
+  // แผ่นโลหะ (เหมือนภาพในเล่ม)
+  var pg = function (a, b) { return lg(0, a, 0, b, [[0, '#D9DEE4'], [1, '#8C96A1']]); };
+  rr(X0, yT - 14, xd - 14 - X0, 16, 3, pg(yT - 14, yT + 2), { sh: 5 }); rr(xd + 14, yT - 14, X1 - xd - 14, 16, 3, pg(yT - 14, yT + 2), { sh: 5 });
+  rr(X0, yB, X1 - X0, 16, 3, pg(yB, yB + 16), { sh: 5 });
+  // เส้นสนาม จากแผ่นบวกลงแผ่นลบ จำนวนเส้นตามความเข้มสนาม
+  slots(X0, X1, E, true).forEach(function (x) {
+    _ln0(x, yT + 8, x, yB - 6, { c: 'rgba(200,52,44,.28)', w: 2 });
+    var m = (yT + yB) / 2 + 40; ctx.save(); ctx.fillStyle = 'rgba(200,52,44,.45)'; ctx.beginPath(); ctx.moveTo(x, m + 8); ctx.lineTo(x - 6, m - 4); ctx.lineTo(x + 6, m - 4); ctx.fill(); ctx.restore();
+  });
+  // ประจุบนแผ่น จำนวนเท่ากับระดับสนาม
+  slots(X0, X1, E, true).forEach(function (x) { q3(x, yT - 34, 1, 10); });
+  slots(X0, X1, E, false).forEach(function (x) { q3(x, yB + 36, -1, 10); });
+  // ที่พ่นละออง
+  poly([[xd - 34, 8], [xd + 34, 8], [xd + 16, 44], [xd - 16, 44]], lg(0, 8, 0, 44, [[0, '#CFE0F0'], [1, '#7EA3C4']]), { sh: 4 });
+  W('ที่พ่นละอองน้ำมัน', xd + 50, 38, { size: 24, wt: 700, c: MUTE });
+  [[xd - 6, 56], [xd + 8, 64], [xd - 2, 72]].forEach(function (p) { sph(p[0], p[1], 4, '#C98B1E'); });
+  // กล้อง
+  cyl(70, 196, 54, 0.01, '#3A4048', { e: 0 }); rr(30, 192, 86, 46, 8, lg(0, 192, 0, 238, [[0, '#5A626C'], [1, '#2C3138']]), { sh: 6 }); sph(118, 215, 10, '#9FD3F0');
+  W('กล้อง', 72, 270, { size: 24, wt: 700, c: MUTE, align: 'center' });
+  // หยดน้ำมัน มีเครื่องหมายลบเท่าจำนวนประจุ
+  sph(xd, y, R, '#F2C14E', { sh: 4 });
+  var ms = n <= 1 ? [[0, 0]] : Array.from({ length: n }, function (_, i) { var a = -Math.PI / 2 + i * 2 * Math.PI / n; return [Math.cos(a) * 8, Math.sin(a) * 9]; });
+  ms.forEach(function (p) { W('−', xd + p[0], y + p[1] + (n <= 1 ? 8 : 6), { size: n <= 1 ? 28 : 18, wt: 700, c: '#2F62B0', align: 'center', free: 1 }); });
+  // ลูกศรแรง ยาวตามขนาดแรง น้ำหนักยาว 64 เท่าภาพในเล่ม
+  var Lw = 64, Le = Lw * n * E / BAL;
+  arrow(xd, y + R + 3, xd, y + R + 3 + Lw, { c: '#2F62B0', w: 6, head: 18 }); W('น้ำหนัก mg', xd + 22, y + R + Lw - 6, { size: 26, wt: 700, c: '#2F62B0' });
+  if (MODE) ladder();
+  if (Le > 6) { arrow(xd, y - R - 3, xd, y - R - 3 - Le, { c: '#C8342C', w: 6, head: 18 }); W('แรงไฟฟ้า', xd + 22, y - R - Le / 2 + 4, { size: 26, wt: 700, c: '#C8342C' }); }
+}
+function state() { var s = n * E - BAL; return s === 0 ? 0 : s > 0 ? 1 : -1; }
+function ui() {
+  document.getElementById('qv').textContent = (n === 1 ? '−e' : '−' + n + 'e') + ' = ' + fq(-n * 1.6) + ' × 10⁻¹⁹ C';
+  document.getElementById('ev').textContent = E === 0 ? 'ไม่มี' : 'ระดับ ' + E;
+  var s = state(), c = document.getElementById('call');
+  c.innerHTML = s === 0 ? 'หยดลอยนิ่งเมื่อแรงไฟฟ้า<br><u>เท่ากับ</u> น้ำหนัก'
+    : s > 0 ? 'แรงไฟฟ้า <u>มากกว่า</u> น้ำหนัก<br>หยดเคลื่อนขึ้น' : 'แรงไฟฟ้า <u>น้อยกว่า</u> น้ำหนัก<br>หยดตกลง';
+}
+function loop() {
+  var s = state(), target = s === 0 ? 0 : -(n * E - BAL) / BAL * 60;   // ความเร็วปลายตามแรงลัพธ์ (มีแรงต้านอากาศ)
+  v += (target - v) * 0.08; y += v / 60;
+  var top = yT + 2 + R + 2, bot = yB - R - 2;
+  if (y < top) { y = top; v = 0; } if (y > bot) { y = bot; v = 0; }
+  frame(); requestAnimationFrame(loop);
+}
+function lim(a, lo, hi) { return Math.max(lo, Math.min(hi, a)); }
+document.getElementById('qp').onclick = function () { n = lim(n + 1, 1, MAXN); ui(); };
+document.getElementById('qm').onclick = function () { n = lim(n - 1, 1, MAXN); ui(); };
+document.getElementById('ep').onclick = function () { E = lim(E + 1, 0, MAXE); ui(); };
+document.getElementById('em').onclick = function () { E = lim(E - 1, 0, MAXE); ui(); };
+document.getElementById('re').onclick = function () { y = 215; v = 0; };
+// ขั้นบันไดประจุ: ค่าที่หยดหรือวัตถุมีได้คือ n × 1.6 × 10⁻¹⁹ C เทียบกับค่าที่โจทย์รายงาน
+var LAD = { 'สอน 2ข': { sg: -1, v: 2.4 }, 'ลองทำ 2ข': { sg: 1, v: 4.0 } };
+function ladder() {
+  var L = LAD[MODE], X = 700, Y0 = 128, k = 26, sg = L.sg < 0 ? '−' : '+';
+  W('ค่าที่มีได้ (× 10⁻¹⁹ C)', X + 30, Y0 - 22, { size: 20, wt: 700, c: INK, align: 'center', free: 1 });
+  _ln0(X, Y0, X, Y0 + 6 * 1.6 * k, { c: INK, w: 3 });
+  for (var i = 0; i <= 6; i++) { var yy = Y0 + i * 1.6 * k; _ln0(X - 8, yy, X + 8, yy, { c: INK, w: 3 }); W(i ? sg + (i * 1.6).toFixed(1) : '0', X - 14, yy + 7, { size: 20, wt: 700, c: INK, align: 'right', free: 1 }); }
+  if (L.sg < 0) sph(X, Y0 + n * 1.6 * k, 8, '#F2C14E');
+  var ym = Y0 + L.v * k; _ln0(X - 4, ym, X + 22, ym, { c: '#C8342C', w: 4 }); W(sg + L.v.toFixed(1) + ' ?', X + 28, ym + 8, { size: 22, wt: 700, c: '#C8342C', free: 1 });
+}
+function pickMode(name) { MODE = LAD[name] ? name : null; fit(); ui(); }
+window.onresize = fit;
+document.fonts.load('700 26px Mali').finally(function () { fit(); presetBar(['สาธิต', 'สอน 2ข', 'ลองทำ 2ข'], pickMode, { 'สาธิต': 'ปรับประจุของหยดและสนามไฟฟ้า ดูว่าเมื่อไรหยดลอยนิ่ง ขึ้น หรือตก' }); loop(); });
+</script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="/kp-auth.js?v=20261227"></script>
+<script>
+// เปิดได้เฉพาะบัญชีที่ role = admin ใน Firestore users/{uid} คนอื่นกลับหน้าแรก
+(function () {
+  function no() { location.replace('/index.html'); }
+  auth.onAuthStateChanged(function (u) {
+    if (!u) { no(); return; }
+    var t = 0;
+    (function w() {
+      if (currentUserData || t > 50) { if (currentUserData && currentUserData.role === 'admin') { var s = document.getElementById('kp-guard-css'); if (s) s.remove(); } else no(); return; }
+      t++; setTimeout(w, 100);
+    })();
+  });
+})();
+</script>
+</body>
+</html>
