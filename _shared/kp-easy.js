@@ -173,7 +173,7 @@
         dock.style.gridColumn = String(c); a.parentElement.appendChild(dock);
       } else { dock.style.gridColumn = ''; a.after(dock); }
       var d = dock.getBoundingClientRect(), v = view.getBoundingClientRect();
-      if (Math.abs(view.offsetWidth - w0) < 4 && Math.abs(view.offsetHeight - h0) < Math.max(12, h0 * .09) && d.width > w0 * .8 && (!CF.wide || innerWidth <= 900 || d.width > w0 * 1.5) && d.left < v.right && d.right > v.left && d.top >= v.top && Math.abs(d.left - v.left) < 40) return true;
+      if (Math.abs(view.offsetWidth - w0) < 4 && (document.body.classList.contains('kpx') || Math.abs(view.offsetHeight - h0) < Math.max(12, h0 * .09)) && d.width > w0 * .8 && (!CF.wide || innerWidth <= 900 || d.width > w0 * 1.5) && d.left < v.right && d.right > v.left && d.top >= v.top && Math.abs(d.left - v.left) < 40) return true;
     }
     dock.remove(); return false;
   }
@@ -254,6 +254,8 @@
     var tb = document.querySelector('.kplm-tbtn'); if (tb && tb.offsetWidth > 600) tb.classList.add('kpe-tb');
     if (dockOff) return;
     if (!dock) { view = findView(); if (!view) return; build(); }
+    var kx = document.querySelector('body.kpx .kpx-view');   /* หน้าเต็ม (kp-shell.js): ภาพอยู่ในกล่องใหม่ */
+    if (kx && !kx.contains(view)) { view = kx; dock.remove(); } else if (!kx && view.classList.contains('kpx-view')) view = findView() || view;
     var tip = !on || document.body.classList.contains('kpf') || !!document.getElementById('kplm-tip'), p = tip ? [] : pick(), b = tip ? [] : recs(), nx = !tip && cur && !cur.closest('.kpe-dock') && b.indexOf(cur) < 0 && far(cur) ? cur : null;
     var any = p.length || b.length;
     if (any && !dock.isConnected) { dock.hidden = false; if (!place(p.length + b.length > 3 ? 560 : 300) && !place(0)) { if (++tries > 40) dockOff = true; return; } tries = 0; }
