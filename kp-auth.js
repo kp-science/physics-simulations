@@ -430,6 +430,9 @@ function kpPageAccess(required, redirectTo) {
       await new Promise(r => setTimeout(r, 100));
       tries++;
     }
+    // เน็ตช้า: ครบ 3 วินาทีแล้วยังไม่รู้ทั้งสถานะล็อกอินและ settings/public → ใช้สิทธิ์ผู้เข้าชมทั่วไปไปก่อน
+    // (เดิมถือว่าไม่มีสิทธิ์ แล้วเด้งออกจากแลปฟรี) · โหลดเสร็จแล้ว kpRecheckPageAccess ตรวจซ้ำให้เอง
+    if (!currentUser && !currentUserData) currentUserData = { role: 'anonymous', access: getAnonymousAccess().slice() };
     kpPageGuard.checked = true;
     if (!hasAccess(required)) redirect();
   };

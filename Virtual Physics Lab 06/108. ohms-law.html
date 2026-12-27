@@ -335,7 +335,7 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20261227"></script>
+<script src="../_shared/kp-real3d.js?v=20261227-5"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════
    KP Science — Lab 108 กฎของโอห์ม (3D) · หน่วย V, A, Ω
@@ -521,7 +521,7 @@ function rbox(w,h,d,r,m){ const b=Math.min(r*0.6,w*0.3,h*0.3,d*0.3), sw=w-2*b, s
 const enamel=(c,r,cc)=>new THREE.MeshPhysicalMaterial({color:c,roughness:r==null?0.42:r,clearcoat:cc==null?0.35:cc,clearcoatRoughness:0.45});
 function init3D(){ const cv=$('glCanvas'); if(typeof THREE==='undefined'){ $('nothree').style.display='flex'; return; }
   orbit.target=new THREE.Vector3(0,7,0); try{ renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); }catch(e){ $('nothree').style.display='flex'; return; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2)); scene=new THREE.Scene(); camera=new THREE.PerspectiveCamera(36,1,0.1,3000);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2)); scene=new THREE.Scene(); camera=new THREE.PerspectiveCamera(36,1,2,3000);
   scene.add(new THREE.HemisphereLight(0xffffff,0x1a2235,0.95)); const d1=new THREE.DirectionalLight(0xffffff,0.62); d1.position.set(30,80,60); scene.add(d1); const d2=new THREE.DirectionalLight(0xffffff,0.36); d2.position.set(-30,40,70); scene.add(d2);
   const met=new THREE.MeshStandardMaterial({color:0x64748b,metalness:.55,roughness:.45}), dark=new THREE.MeshStandardMaterial({color:0x1f2937,roughness:.7});
   /* แผ่นรองตัดสีเขียวมีตาราง (แบบในคลิป) วางบนโต๊ะไม้ของ kp-real3d */
@@ -669,7 +669,7 @@ window.addEventListener('DOMContentLoaded',()=>{ ['in-v','in-i'].forEach(id=>$(i
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20261227"></script>
+<script src="../kp-auth.js?v=20261227-5"></script>
 <script>
   (function(){ var w = setInterval(function(){ if (typeof kpPageAccess === "function") { clearInterval(w); kpPageAccess("vlab:vpl06:lab-108", "../virtual-physics-lab-06.html"); } }, 50); setTimeout(function(){clearInterval(w)}, 5000); })();
 </script>
@@ -702,6 +702,65 @@ window.KP_TUTOR = (() => {
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20261227"></script>
+<script src="../_shared/kp-labmode.js?v=20261227-5"></script>
+<!-- หน้าเต็มจอเป็นหน้าหลัก (_shared/kp-full.js) -->
+<script>
+window.KP_FULL = { main: true, fit: true, aspect: 1.6, table: '#tableA', count: () => rows.length,
+  insets: [{ id: 'mt', name: '🔍 ขยายมิเตอร์', ratio: 1.9, w: .42, el(){ const c = document.createElement('canvas'); c.id = 'fMeters'; return c; }, draw(c){ KP_FULL.meters(c); } },
+           { id: 'g', name: '📈 กราฟ V–I', el: '#graphCanvas', ratio: 1.25, w: .4, on: () => rows.length > 0 }],
+  insetOpen: () => nrec(comp) >= 5 ? 'g' : '',   /* ระหว่างวัดไม่มีกล่องบังภาพ · ครบ 5 จุดแล้วเปิดกราฟให้ดูผล */
+  /* หน้าจอมิเตอร์เล็กในแถบล่าง ข้างช่องกรอก · แตะเพื่อขยาย */
+  mini(){ [['fMv', P.vmtex, nV.toFixed(2)], ['fMi', P.amtex, nI.toFixed(3)]].forEach(([id, t, val]) => { const c = $(id), W = c.clientWidth, H = c.clientHeight, d = Math.min(2, devicePixelRatio || 1), k = [W, H, d, val, mtype].join(); if (!W || !t || c._k === k) return; c._k = k; c.width = W * d; c.height = H * d;
+    const im = t.image, sx = im.width * .055, sw = im.width * .89, y0 = im.height * (mtype ? .238 : .1), sh = im.height * (mtype ? .235 : .455), z = Math.min(c.width / sw, c.height / sh), g = c.getContext('2d'); g.fillStyle = mtype ? '#062e2a' : '#0b1220'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, sx, y0, sw, sh, (c.width - sw * z) / 2, (c.height - sh * z) / 2, sw * z, sh * z); }); },
+  zoomM(){ const b = document.querySelector('#kpfChip [data-i=mt]'); if (b) b.click(); },
+  /* จอมิเตอร์ = ภาพหน้าปัดเดียวกับที่อยู่บนตัวมิเตอร์ในภาพ 3D  */
+  meters(c){ if (!P.amtex) return; const W = c.clientWidth, H = c.clientHeight, d = Math.min(2, devicePixelRatio || 1), k = [W, H, d, nI.toFixed(3), nV.toFixed(2), mtype].join(); if (!W || k === this.mk) return; this.mk = k;
+    c.width = W * d; c.height = H * d; const g = c.getContext('2d'); g.scale(d, d); g.fillStyle = '#0b1220'; g.fillRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle';
+    const wide = W / H > 1.1, w = wide ? W / 2 : W, h = wide ? H : H / 2; [[P.vmtex, 'ความต่างศักย์ V (โวลต์)', '#fde68a'], [P.amtex, 'กระแส I (แอมแปร์)', '#93c5fd']].forEach(([t, n, col], i) => { const x = wide ? i * w : 0, y = wide ? 0 : i * h, im = t.image, sw = im.width * .92, sh = im.height * .462, s = Math.min((w - 16) / sw, (h - 34) / sh);
+      g.fillStyle = col; g.font = `700 ${Math.max(9, Math.min(17, w / 13))}px "IBM Plex Sans Thai"`; const top = y + (h - sh * s - 26) / 2; g.fillText(n, x + w / 2, top + 10); g.drawImage(im, im.width * .04, im.height * .095, sw, sh, x + (w - sw * s) / 2, top + 26, sw * s, sh * s); }); },
+  css: `#kpfChip{display:none!important}#fG{display:none}body.kpf #fG.show{display:block;position:fixed;z-index:902;right:10px;top:56px;width:230px;height:168px;border-radius:11px;border:1px solid #38bdf8;background:rgba(9,16,30,.92);cursor:zoom-in}body.kpf-clean #fG{display:none!important}@media(max-width:1000px){body.kpf #fG.show{top:var(--kpfTop,170px)}}@media(max-width:600px){body.kpf #fG.show{width:138px;height:112px}}@media(max-height:480px){body.kpf #fG.show{top:48px;width:150px;height:112px}}
+    #kpfBar .kf.dig .mg input,#kpfBar .kf.dig .mg small,#kpfBar .kf.dig #recMsg{display:none!important}#kpfBar #fRec:disabled{opacity:.4;cursor:default}#kpfBar .mg label{font-weight:700;color:#e2e8f0}#kpfBar .kf.dial .mg label{order:1}#kpfBar .kf.dial .mg input{order:2}#kpfBar .kf.dial .mg small{order:3}@media(max-width:600px){#kpfBar .kf.dig .mg{flex-wrap:nowrap}#kpfBar .kf.dig .mm{flex:1;width:0}}
+    #kpfBar .mm{display:block;width:168px;height:60px;border-radius:9px;border:2px solid #0f766e;cursor:zoom-in;flex:none}#kpfBar .kf.dial .mm{width:176px;height:112px}#kpfBar #fKn{flex-basis:220px}@media(max-width:1000px){#kpfBar #fKn{flex-basis:100%;max-width:none}}@media(max-width:600px){#kpfBar .mg{flex:1 1 calc(50% - 8px);flex-wrap:wrap;gap:4px 5px;min-width:0}#kpfBar .mm,#kpfBar .kf.dial .mm{width:100%}#kpfBar .kf.dial .mm{height:104px}#kpfBar .mg input{flex:1;min-width:0}#kpfBar #fRec{flex:1 1 100%}}@media(max-height:480px){#kpfBar .mm{width:112px;height:38px}#kpfBar .kf.dial .mm{width:120px;height:76px}#kpfBar #fKn{flex:1 1 150px;min-width:150px;max-width:240px}#kpfBar #fKn label,#kpfBar .mg small{display:none}#kpfBar .mg input{width:66px!important}#kpfBar .kf .r{gap:6px}#kpfBar .kf.dial .mm{width:112px}}
+    @media(max-width:600px),(max-height:480px){#kpfBar .kf.done .mg,#kpfBar .kf.done #fRec{display:none!important}}
+    #kpfBar .ans-row input{width:96px;height:44px;font-size:1.15rem}#kpfBar .ans-row{margin:0;display:flex;align-items:center;gap:7px;font:600 .98rem "IBM Plex Sans Thai",sans-serif}#kpfBar .ans-row button{min-height:44px;padding:8px 16px;font-size:.95rem}#kpfBar .rf-msg,#kpfBar .ans-msg{margin:0;min-height:0;font-size:.95rem}`,
+  bar: `<div class="kf"><div class="steps" data-steps></div>
+    <div class="r">
+      <div class="g gv" id="fKn"><label>แรงดัน</label><button type="button" class="b pm" data-hold="nudgeKnob,-0.5" aria-label="ลดแรงดัน">−</button><input type="range" data-kpe="own" id="fV" min="0" max="12" step="0.1" aria-label="แรงดันแหล่งจ่าย" oninput="setKnob(+this.value)"><button type="button" class="b pm" id="fUp" data-hold="nudgeKnob,0.5" aria-label="เพิ่มแรงดัน">+</button></div>
+      <div class="g mg" id="fIv"><label for="in-v">V =</label><canvas class="mm" id="fMv" role="img" aria-label="หน้าจอมิเตอร์ V แตะเพื่อขยาย" onclick="KP_FULL.zoomM()"></canvas><i data-mv="#in-v"></i><small>V</small></div>
+      <div class="g mg" id="fIi"><label for="in-i">I =</label><canvas class="mm" id="fMi" role="img" aria-label="หน้าจอมิเตอร์ I แตะเพื่อขยาย" onclick="KP_FULL.zoomM()"></canvas><i data-mv="#in-i"></i><small>A</small></div>
+      <button type="button" class="b rec" id="fRec" onclick="KP_FULL.rec()">📝 บันทึก</button>
+      <div id="fAns"><i data-mv="#ans-r" data-up=".ans-row"></i></div>
+      <div class="msg0"><i data-mv="#recMsg"></i><i data-mv="#ansRMsg"></i></div></div></div>`,
+  /* มิเตอร์ดิจิทัล: เลขบนจอคือค่าที่บันทึก ไม่ต้องพิมพ์ซ้ำ · มิเตอร์เข็ม: ผู้เรียนอ่านเข็มแล้วพิมพ์เอง */
+  typed: () => mode === 'manual' && !mtype,
+  same(){ const l = rows[rows.length - 1]; return !!l && l.comp === comp && this.at === Vs; },   /* บันทึกที่แรงดันนี้ไปแล้ว */
+  rec(){ const n = rows.length; if (!this.typed()) { if (Vs < .2 || !settled() || this.same()) return; if (mode === 'manual') { $('in-v').value = nV.toFixed(2); $('in-i').value = nI.toFixed(3); } } recordRow(); if (rows.length > n) this.at = Vs; },
+  /* กราฟเล็กมุมขวาบน: จุดขึ้นทันทีที่บันทึก · แตะเพื่อดูกราฟใหญ่ */
+  mg(){ let c = $('fG'); if (!c) { c = document.createElement('canvas'); c.id = 'fG'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'กราฟ V–I ของจุดที่บันทึก แตะเพื่อขยาย'); c.onclick = () => { const b = document.querySelector('#kpfChip [data-i=g]'); if (b) b.click(); }; document.body.append(c); }
+    c.classList.toggle('show', !document.querySelector('#kpfIns.show') && !(this.typed() && innerWidth <= 600)); const W = c.clientWidth, H = c.clientHeight, d = Math.min(2, devicePixelRatio || 1), k = [W, H, d, comp, rows.length, rows.length && rows[rows.length - 1].V].join(); if (!W || k === this.gm) return; this.gm = k;
+    c.width = W * d; c.height = H * d; const g = c.getContext('2d'), F = '"IBM Plex Sans Thai"', x0 = 26, y0 = H - 22, gw = W - 38, gh = H - 50, X = v => x0 + v / IMAX * gw, Y = v => y0 - v / VMAX * gh; g.scale(d, d);
+    g.font = `700 12px ${F}`; g.fillStyle = '#e2e8f0'; g.textAlign = 'left'; g.fillText('📈 กราฟ V–I', 8, 17); g.strokeStyle = '#64748b'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x0, y0 - gh); g.lineTo(x0, y0); g.lineTo(x0 + gw, y0); g.stroke();
+    g.font = `600 12px ${F}`; g.fillStyle = '#fde68a'; g.fillText('V', 10, y0 - gh / 2 + 4); g.fillStyle = '#93c5fd'; g.fillText('I', x0 + gw / 2, H - 6);
+    if (!rows.length) { g.fillStyle = '#94a3b8'; g.textAlign = 'center'; g.font = `500 11.5px ${F}`; g.fillText('บันทึกแล้ว', x0 + gw / 2, y0 - gh / 2 - 2); g.fillText('จุดจะขึ้นที่นี่', x0 + gw / 2, y0 - gh / 2 + 14); return; }
+    g.save(); g.beginPath(); g.rect(x0, y0 - gh - 4, gw + 6, gh + 4); g.clip(); COMPS.forEach((q, i) => { const R = rows.filter(r => r.comp === i).sort((a, b) => a.I - b.I); if (!R.length) return; g.globalAlpha = i === comp ? 1 : .35; g.strokeStyle = g.fillStyle = CC[i]; g.lineWidth = 2;
+      if (R.length > 1) { g.beginPath(); if (i === 2) R.forEach((r, j) => j ? g.lineTo(X(r.I), Y(r.V)) : g.moveTo(X(r.I), Y(r.V))); else { const m = fitR(i).R; g.moveTo(X(0), Y(0)); g.lineTo(X(IMAX), Y(m * IMAX)); } g.stroke(); } R.forEach(r => { g.beginPath(); g.arc(X(r.I), Y(r.V), 4, 0, 7); g.fill(); }); });
+    const l = rows[rows.length - 1]; g.globalAlpha = 1; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(X(l.I), Y(l.V), 7, 0, 7); g.stroke(); g.restore(); },
+  steps: () => COMPS.map((c, i) => { const n = nrec(i), F = fitR(i); return { n: ['ตัวต้านทาน A', 'ตัวต้านทาน B', '💡 หลอดไฟ', '❓ ปริศนา X'][i], v: (i !== 2 && F && F.n > 1 ? 'R = ' + F.R.toFixed(1) + ' Ω · ' : '') + n + '/5', ok: n >= 5, now: comp === i, go: () => { if (comp !== i) setComp(i); } }; }),
+  say(){ const S = (cls, html, why, hot) => ({ cls, hot: hot || '', html: html + (why ? `<br><small>${why}</small>` : '') }), n = nrec(comp), nm = ['ตัวต้านทาน A', 'ตัวต้านทาน B', 'หลอดไฟ', 'ปริศนา X'][comp], last = rows[rows.length - 1], v = $('in-v').value, i = $('in-i').value;
+    const miss = [0, 1, 2, 3].filter(k => nrec(k) < 5);
+    if (n >= 5 && comp === 3) return /✓/.test($('ansRMsg').textContent) ? S('ok', 'ถูกต้อง <b>ความต้านทานคือความชันของกราฟ V–I</b>' + (miss.length ? ' → ลองวัดอุปกรณ์อื่นเทียบกัน' : ''), 'กราฟเส้นตรง = ความต้านทานคงที่ ส่วนหลอดไฟได้กราฟโค้ง') : S('ok', 'วัดปริศนา X ครบ 5 จุดแล้ว → ใส่ค่า R ของ X แล้วกด <b>ตรวจ</b>', 'R คือความชันของกราฟ V–I · ดูค่าได้ที่ช่อง ❓ ปริศนา X', 'fAns');
+    if (n >= 5) return S('ok', miss.length ? `ครบ ${nm} แล้ว → แตะช่อง <b>${['ตัวต้านทาน A', 'ตัวต้านทาน B', 'หลอดไฟ', 'ปริศนา X'][miss[0]]}</b> ด้านล่าง แล้ววัดต่อ` : 'ครบทุกอุปกรณ์แล้ว → เทียบกราฟของแต่ละชิ้น', comp === 2 ? 'กราฟโค้ง เพราะไส้หลอดร้อนขึ้น ความต้านทานจึงเพิ่ม' : 'กราฟเป็นเส้นตรง แสดงว่าความต้านทานคงที่');
+    if (Vs < .2) return S('info', `วัด${nm} จุดที่ ${n + 1} จาก 5 → <b>เพิ่มแรงดัน</b>`, 'กด + หรือลากปุ่มกลมที่แหล่งจ่ายในภาพ', 'fKn');
+    if (!settled()) return S('warn', 'รอให้ตัวเลขบนมิเตอร์นิ่งก่อน', comp === 2 ? 'ไส้หลอดกำลังร้อนขึ้น' : '');
+    if (this.same() && !(this.typed() && (v || i))) return S('ok', `ได้จุดที่ ${n}: V ÷ I = ${last.V.toFixed(2)} ÷ ${last.I.toFixed(3)} = <b>${(last.V / last.I).toFixed(1)} Ω</b> → เปลี่ยนแรงดัน แล้วบันทึกจุดต่อไป`, `จุดนี้อยู่บนกราฟแล้ว เหลืออีก ${5 - n} จุด`, 'fKn');
+    if (!this.typed()) return S('info', 'กด <b>📝 บันทึก</b> เพื่อเก็บค่า V กับ I คู่นี้ลงกราฟ', `V ÷ I คือความต้านทาน · จุดที่ ${n + 1} จาก 5`, 'fRec');
+    return !v ? S('info', 'เข็มมิเตอร์ V ชี้กี่โวลต์ → พิมพ์เลขที่อ่านได้ในช่องข้างหน้าปัด', 'แตะหน้าปัดเพื่อขยาย', 'fIv') : !i ? S('info', 'เข็มมิเตอร์ I ชี้กี่แอมแปร์ → พิมพ์เลขที่อ่านได้ในช่องข้างหน้าปัด', 'แตะหน้าปัดเพื่อขยาย', 'fIi') : S('ok', 'กด <b>📝 บันทึก</b> เพื่อเก็บจุดนี้ลงกราฟ', '', 'fRec'); },
+  update(){ $('fMv').closest('.kf').classList.toggle('dial', !mtype); $('fMv').closest('.kf').classList.toggle('done', nrec(comp) >= 5);   /* จอเล็ก: วัดครบแล้วซ่อนช่องวัด ให้กราฟมีที่ */
+    $('fMv').closest('.kf').classList.toggle('dig', !this.typed()); $('fRec').disabled = Vs < .2 || !settled() || !this.typed() && this.same(); this.mini(); this.mg(); const r = $('fV'); if (+r.value !== Vs) r.value = Vs; $('fAns').hidden = !(comp === 3 && nrec(3) >= 2);
+    const c = $('graphCanvas'), k = rows.length + ':' + c.clientWidth + ':' + c.clientHeight; if (k !== this.gk) { this.gk = k; drawGraph(); }
+    if (!this.b) { this.b = 1; $('in-v').addEventListener('keydown', e => { if (e.key === 'Enter') $('in-i').focus(); }); $('in-i').addEventListener('keydown', e => { if (e.key === 'Enter') this.rec(); }); } }
+};
+</script>
+<script src="../_shared/kp-full.js?v=20261227-5"></script>
 </body>
 </html>

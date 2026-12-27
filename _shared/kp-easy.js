@@ -217,6 +217,7 @@
   function notes(){ return [].filter.call(tab.querySelectorAll('[id*=msg i],[class*=msg i],[id*=note i],[id*=status i],[class*=status i],[id*=toast i],[id*=feedback i],[id*=hint i]'), function(x){ return !x.closest('.kpe-dock') && !x.querySelector('input,button,table'); }); }
   function press(b, rec){
     var sec = b.closest('.panel-section') || b.parentElement, need = rec && [].filter.call(sec.querySelectorAll('input[type=number],input[type=text]'), function(i){ return i.value === '' && shown(i) && !i.disabled && !i.closest('table'); })[0];
+    if (need && window.KPStart && KPStart.askForm(b)) return;   /* ถามค่าบนแถบเหนือภาพ */
     if (need && !need.closest('#kpSheet')) { need.scrollIntoView({ block: 'center', behavior: 'smooth' }); need.focus({ preventScroll: true }); say('กรอกค่าที่อ่านได้ในช่องที่เลือกไว้ก่อน แล้วกดบันทึก', '#fbbf24'); return; }
     var n = nRows(), M = rec ? notes() : [], old = M.map(function(x){ return x.textContent; }), al = window.alert, said = '';
     if (rec) window.alert = function(x){ said = String(x); };   /* แลปที่เตือนด้วยหน้าต่าง → แสดงใต้ปุ่มแทน */

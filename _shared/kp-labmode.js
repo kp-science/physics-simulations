@@ -21,7 +21,8 @@
   /* 🧩 kp-easy.js (ปุ่ม − + · พับแผงเสริม · กรอบเหลืองปุ่มถัดไป) — โหลดจากที่นี่ ทุกแลปจึงได้พร้อมกัน ใช้เลข ?v= เดียวกัน */
   (function(){ var me = document.currentScript, src = me && me.getAttribute('src'); if (!src || window.KPEasy) return;
     var s = document.createElement('script'); s.src = src.replace('kp-labmode.js', 'kp-easy.js'); document.head.appendChild(s);
-    if (!window.KPGoal) { var g = document.createElement('script'); g.src = src.replace('kp-labmode.js', 'kp-goal.js'); document.head.appendChild(g); } })();   /* 🎯 แถบเป้าหมายของแลป */
+    if (!window.KPGoal) { var g = document.createElement('script'); g.src = src.replace('kp-labmode.js', 'kp-goal.js'); document.head.appendChild(g); }
+    if (!window.KPStart) { var t = document.createElement('script'); t.src = src.replace('kp-labmode.js', 'kp-start.js'); document.head.appendChild(t); } })();   /* 🎯 แถบเป้าหมายของแลป */
   var AUTO_RE = /\b\w*Mode\w*\(\s*['"]auto['"]/;
 
   /* ── สมาชิก = ล็อกอินแล้ว และไม่ถูกบล็อก ── */

@@ -628,7 +628,7 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../../_shared/three.min.js"><\/script>'); }</script>
-<script src="../../_shared/kp-real3d.js?v=20261227"></script>
+<script src="../../_shared/kp-real3d.js?v=20261227-5"></script>
 <script>
 // ==================== STATE ====================
 let L = 1.00;
@@ -1701,7 +1701,7 @@ function _doDl(path) {
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../../kp-auth.js?v=20261227"></script>
+<script src="../../kp-auth.js?v=20261227-5"></script>
 <script>
 /* KP Download Lock — auto lock/unlock based on auth */
 (function(){
@@ -1795,6 +1795,45 @@ window.KP_TUTOR = {
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../../_shared/kp-labmode.js?v=20261227"></script>
+<script src="../../_shared/kp-labmode.js?v=20261227-5"></script>
+<!-- หน้าเต็มจอเป็นหน้าหลัก (_shared/kp-full.js) -->
+<script>
+window.KP_FULL = { main: true, fit: true, aspect: .56, panel: '.right-col', table: '#trial-tbody', add: ['#tab-sim > .sim-wrap + div'],
+  css: '#kpfBar #in-s{width:128px}body.kpf #kpfIns #magCanvas{height:calc(100% - 48px)!important}#kpfBar #fSet{min-width:0;max-width:100%}@media(max-width:600px){#kpfBar #fSet{flex:1 1 100%!important}#kpfBar #fSet .gv{flex:1 1 100%;min-width:0;box-sizing:border-box}#kpfBar #fSet .gv input{min-width:0;flex:1 1 60px}#kpfBar #fSet .num{flex:none;min-width:58px;text-align:right}}', count: () => trials.length, redraw: () => draw(),
+  insets: [{ id: 'mag', name: '🔍 ภาพขยายรอยชน', el: '#magCanvas', ratio: 1.25, on: () => mode === 'manual' && collided },
+           { id: 'g', name: '📈 กราฟ g', el: '#gChart', ratio: 1.6, on: () => trials.length > 1 }],
+  insetOpen(){ return mode === 'manual' && collided && $3('in-t').value !== '' ? 'mag' : trials.length > 1 && !isPlaying ? 'g' : ''; },
+  bar: `<div class="kf"><div class="steps" data-steps></div>
+    <div class="r">
+      <button type="button" class="b go" id="fPlay" onclick="togglePlay()">▶ ปล่อย</button>
+      <div class="g" id="fS"><label for="in-s">ระยะตก s =</label><i data-mv="#in-s"></i><small>cm</small></div>
+      <button type="button" class="b rec" id="fRec" onclick="KP_FULL.rec()">📝 บันทึก</button>
+      <div class="r" id="fSet" style="flex:1 1 560px;margin:0">
+      <div class="g gv"><label>ความยาวไม้</label><button type="button" class="b pm" data-hold="f13,-1" aria-label="ลดความยาวไม้">−</button><input type="range" data-kpe="own" id="fL" min="0.8" max="1.2" step="0.05" aria-label="ความยาวไม้"><button type="button" class="b pm" data-hold="f13,1" aria-label="เพิ่มความยาวไม้">+</button><span class="num" id="fLv"></span></div>
+      <div class="g gv"><label>ความเร็วภาพ</label><input type="range" data-kpe="own" id="fV" min="0.1" max="1" step="0.05" aria-label="ความเร็วภาพ"><span class="num" id="fVv"></span></div>
+      <div class="seg end" id="fPl" aria-label="ทดลองบน"></div></div></div></div>`,
+  rec(){ mode === 'auto' ? autoSave() : manualCalcAndSave(); this.done = trials.length; },
+  /* บันทึกแล้ว: โหมดวัดเองช่อง t ว่าง · โหมดอัตโนมัติจำว่าบันทึกรอบนี้แล้ว */
+  saved(){ if (!collided) this.done = 0; return collided && (mode === 'auto' ? !!this.done : $3('in-t').value === ''); },
+  steps(){ const s = $3('in-s').value, sv = this.saved(), l = trials[trials.length - 1], a = mode === 'auto';
+    return [{ n: '1 เวลาตก t', v: collided ? computeQuarter().toFixed(3) + ' s' : '', ok: collided, now: !collided },
+      { n: '2 ระยะตก s', v: sv && l ? (l.s * 100).toFixed(1) + ' cm' : a && collided ? (computeS() * 100).toFixed(1) + ' cm' : s ? s + ' cm' : '', ok: sv || a && collided || !!s, now: collided && !sv && !s && !a },
+      { n: '3 คำนวณ g = 2s/t²', v: sv && l ? l.g.toFixed(2) + ' m/s²' : '', ok: sv, now: collided && !sv && (!!s || a) }]; },
+  say(){ const S = (cls, html, why, hot) => ({ cls, hot: hot || '', html: html + (why ? `<br><small>${why}</small>` : '') }), n = trials.length, l = trials[n - 1];
+    if (isPlaying) return S('info', 'ลูกเหล็กกำลังตก พร้อมกับไม้เมตรที่แกว่งเข้าหา…', 'ทั้งสองเริ่มพร้อมกัน จึงรู้เวลาตกจากการแกว่งของไม้');
+    if (!collided) return S('info', 'กด <b>▶ ปล่อย</b> ให้ลูกเหล็กตกกระทบไม้เมตร', 'ลากปลายไม้เมตรในภาพเพื่อตั้งระยะดึงก่อนปล่อยได้', 'fPlay');
+    if (this.saved()) return S('ok', `ได้ g = <b>${l.g.toFixed(2)} m/s²</b> → ` + (n < 3 ? `ทดลองซ้ำอีก ${3 - n} ครั้ง แล้วดูค่าเฉลี่ย` : 'ลองเปลี่ยนความยาวไม้หรือดาว แล้วดูว่า g เปลี่ยนไหม'), `g = 2(${l.s.toFixed(3)}) ÷ (${l.t.toFixed(3)})²`, 'fPlay');
+    if (mode === 'auto') return S('info', 'ได้ t และ s แล้ว → กด <b>📝 บันทึก</b>', '', 'fRec');
+    return $3('in-s').value === '' ? S('info', 'อ่านสเกลที่<b>ขอบบนของรอยดำ</b>ในภาพขยาย แล้วพิมพ์ในช่อง s', 'รอยดำคือจุดที่ลูกเหล็กชนไม้', 'fS') : S('ok', 'กด <b>📝 บันทึก</b> เพื่อคำนวณ g', '', 'fRec'); },
+  update(){ const P = $3('fPl'), sv = this.saved(); if (!P.children.length) document.querySelectorAll('.planet-btn').forEach(b => { const c = document.createElement('button'); c.type = 'button'; c.textContent = b.textContent; c.onclick = () => b.click(); P.append(c); });
+    document.querySelectorAll('.planet-btn').forEach((b, i) => P.children[i].classList.toggle('on', b.classList.contains('active')));
+    $3('fPlay').textContent = isPlaying ? '⏸ หยุด' : collided ? '↻ ปล่อยอีกครั้ง' : '▶ ปล่อย'; $3('fS').hidden = mode === 'auto' || !collided || sv; $3('fRec').hidden = !collided || sv; $3('fSet').hidden = collided && !sv;
+    if (document.activeElement !== $3('fL')) $3('fL').value = L; $3('fLv').textContent = L.toFixed(2) + ' m'; if (document.activeElement !== $3('fV')) $3('fV').value = speed; $3('fVv').textContent = '×' + speed.toFixed(2);
+    if (!this.b) { this.b = 1; const go = (a, b) => $3(a).addEventListener('input', e => { $3(b).value = e.target.value; $3(b).dispatchEvent(new Event('input', { bubbles: true })); }); go('fL', 'sl-len'); go('fV', 'sl-speed'); $3('in-s').addEventListener('keydown', e => { if (e.key === 'Enter') this.rec(); }); }
+    const k = trials.map(t => t.g).join() + $3('gChart').clientWidth; if (k !== this.k) { this.k = k; if ($3('gChart').clientWidth) drawGChart(); } }
+};
+function f13(d){ const s = $3('sl-len'); s.value = +s.value + d * .05; s.dispatchEvent(new Event('input', { bubbles: true })); }
+</script>
+<script src="../../_shared/kp-full.js?v=20261227-5"></script>
 </body>
 </html>

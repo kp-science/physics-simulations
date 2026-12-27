@@ -35,7 +35,7 @@
       el.addEventListener('pointermove', function(e){ if (x0 === null) return; var x = xAt(e); if (x === null) return; it.set(+(Math.round((c0 + x - x0) / snap) * snap).toFixed(3)); o.move(); });
       var end = function(){ if (x0 === null) return; x0 = null; el.classList.remove('on'); o.end(); };
       ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(k){ el.addEventListener(k, end); }); });
-    (function place(){ requestAnimationFrame(place); if (!box.offsetParent) return;
+    (function place(){ requestAnimationFrame(place); if (!box.offsetWidth) return;   /* ไม่ใช้ offsetParent: ในหน้าเต็มจอภาพเป็น position:fixed ค่านี้เป็น null เสมอ */
       var W = box.clientWidth, H = box.clientHeight, endOn = Math.abs(Math.cos(o.cam.az)) < 0.25, put = [];   /* มองตามแนวราง → ลากซ้าย-ขวาไม่ได้ ซ่อนป้าย */
       L.forEach(function(it){ var el = it.el, held = el.classList.contains('on'), show = it.on() && (held || !endOn);
         if (show) { v.set(it.get(), it.y(), 0).project(o.camera); show = v.z < 1 && Math.abs(v.x) < 1.05; }

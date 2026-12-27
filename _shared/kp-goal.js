@@ -397,7 +397,7 @@
   function last(ids){ for (var i = ids.length - 1; i >= 0; i--) { var x = cells([ids[i]]); if (x != null) return x; } return null; }
 
   function key(){ var p = decodeURIComponent(location.pathname), m = p.match(/Virtual Physics Lab (\d+)\/(?:.*\/)?(\d+(?:\.\d+)?(?:[a-z](?![a-z]))?)[^\/]*$/i); return m ? 'vpl' + m[1] + '-' + m[2].toLowerCase() : ''; }
-  var kpG = window.KP_GOAL || GOALS[key()], bar = null, old = '';
+  var kpG = window.KP_GOAL || GOALS[key()], bar = null, inner = null, old = '';
   window.KPGoal = { goals: GOALS, key: key };
   if (!kpG) return;
 
@@ -429,6 +429,7 @@
   function build(){
     var s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s);
     bar = document.createElement('div'); bar.className = 'kpgoal'; bar.setAttribute('role', 'note'); bar.setAttribute('aria-label', 'เป้าหมายของแลป');
+    inner = document.createElement('div'); inner.style.display = 'contents'; bar.appendChild(inner);   /* kp-start.js ต่อปุ่ม ❓ และบรรทัดผลไว้ท้ายแถบ */
     seat();
   }
   function paint(){
@@ -440,7 +441,7 @@
       var s = typeof n === 'string' && n !== '' && x[3] == null, ok = s || n != null && n !== '' && isFinite(n);
       return '<span class="v' + (ok ? ' ok' : '') + '">' + (x[0] ? x[0] + ' = ' : '') + '<b>' + (ok ? (s ? n.trim() : (+n).toFixed(x[3])).replace('-', '−') + (x[1] ? ' ' + x[1] : '') : '?') + '</b></span>'; }).join('') + '</span>' : '') +
       '<span class="h">' + g.how + '</span>';
-    if (h !== old) { old = h; bar.innerHTML = h; }
+    if (h !== old) { old = h; inner.innerHTML = h; }
   }
   function init(){ build(); paint(); setInterval(paint, 500); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
