@@ -28,11 +28,13 @@
     var x = document.createElement('script'); x.src = src.replace('kp-labmode.js', 'kp-shell.js'); x.onerror = function(){ document.body.classList.remove('kpx-wait'); }; document.head.appendChild(x); })();   /* 🎯 แถบเป้าหมายของแลป */
   /* 🖱 หน้าที่ยังเลื่อนได้: หมุนล้อบนภาพ = เลื่อนหน้า (ไม่ติดภาพ) · Ctrl/⌘ + ล้อ หรือถ่างนิ้วบนแทร็กแพด = ซูมภาพ · หน้าเต็มที่พอดีจอ ล้อ = ซูมเหมือนเดิม */
   (function(){ var tip = null, tm = 0;
+    var canZoom = [].some.call(document.scripts, function(x){ return !x.src && /['"]wheel['"]/.test(x.textContent); });   /* แลปที่ไม่มีการซูมด้วยล้อ ไม่ขึ้นคำแนะนำซูม */
     window.addEventListener('wheel', function(e){
       if (e.ctrlKey || e.metaKey || !e.target.closest || document.body.classList.contains('kpf')) return;
       var c = e.target.closest('canvas,svg,#view3d,.view3d,.canvas-wrap,.scene-wrap'); if (!c || !c.closest('#tab-sim,.kpx-main')) return;
       var sc = document.body.classList.contains('kpx') ? document.querySelector('.kpx-main') : document.scrollingElement; if (!sc || sc.scrollHeight - sc.clientHeight < 8) return;
       e.stopImmediatePropagation();
+      if (!canZoom) return;
       if (!tip) { tip = document.createElement('div'); tip.style.cssText = 'position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:9000;padding:7px 14px;border-radius:9px;background:rgba(6,9,15,.9);border:1px solid #38bdf8;color:#e0f2fe;font:600 .88rem/1.4 "IBM Plex Sans Thai",sans-serif;pointer-events:none;transition:opacity .3s'; tip.textContent = 'ซูมภาพ: กด ' + (/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl') + ' ค้างแล้วหมุนล้อ'; tip._n = 0; }
       if (tip._n < 3 && !tm) { tip._n++; document.body.appendChild(tip); tip.style.opacity = 1; tm = setTimeout(function(){ tip.style.opacity = 0; setTimeout(function(){ tm = 0; tip.remove(); }, 8000); }, 1800); }
     }, { capture: true, passive: true });
