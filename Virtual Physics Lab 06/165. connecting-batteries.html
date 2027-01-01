@@ -284,7 +284,8 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20261228-4"></script>
+<script src="../_shared/kp-real3d.js?v=20270102-4"></script>
+<script src="../_shared/kp-wire.js?v=20270102-4"></script>
 <script>
 /* ── ตัวช่วยกลาง ── */
 const $ = id => document.getElementById(id);
@@ -325,7 +326,7 @@ const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 function letterSprite(t,bg){ const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d'); g.fillStyle=bg; g.beginPath(); g.arc(64,64,58,0,7); g.fill(); g.fillStyle='#fff'; g.font='bold 84px "IBM Plex Sans Thai", sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,64,68); const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false})); s.scale.set(2.2,2.2,1); s.renderOrder=5; s.userData.kpLabel=false; return s; }
 function forceArrow(c){ const m=new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true}), g=new THREE.Group(), sh=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,1,10),m), hd=new THREE.Mesh(new THREE.ConeGeometry(.72,1.6,14),m); sh.renderOrder=hd.renderOrder=6; g.add(sh,hd); g.userData={sh,hd}; g.visible=false; scene.add(g); return g; }
 function aimArrow(g,x,y,z,dx,dy,dz,len){ g.position.set(x,y,z); _d.set(dx,dy,dz).normalize(); g.quaternion.setFromUnitVectors(_up,_d); const u=g.userData, l=Math.max(.1,len-1.6); u.sh.scale.y=l; u.sh.position.y=l/2; u.hd.position.y=l+.8; }
-function tube(pts,mat,r){ const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(40,pts.length*10),r||.17,8,false),mat); scene.add(m); return m; }
+function tube(pts,mat,r){ if(window.KPWire){ const k=KPWire.mesh(pts,mat,r||.17); scene.add(k); return k; } const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(40,pts.length*10),r||.17,8,false),mat); scene.add(m); return m; }
 function base3D(){ const cv=$('glCanvas'); if(typeof THREE==='undefined'){ $('nothree').style.display='flex'; return false; }
   try{ renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); }catch(e){ $('nothree').innerHTML='⚠️ อุปกรณ์/เบราว์เซอร์นี้ไม่รองรับ WebGL จึงแสดงภาพ 3D ไม่ได้'; $('nothree').style.display='flex'; return false; }
   renderer.setPixelRatio(Math.min(devicePixelRatio,2)); scene=new THREE.Scene(); camera=new THREE.PerspectiveCamera(38,1,1,900);
@@ -447,10 +448,21 @@ function hintState(){ if(warnActive()) return ['warn',warnMsg]; if(mode==='auto'
   return ['ok','✓ ครบแล้ว · อธิบายว่าเหตุใดรถยนต์ต่ออนุกรม ส่วนแบตเตอรี่สำรองมักต่อขนานเพิ่มความจุ']; }
 function recordRow(){ if(!swOn) return warn('กด 🔌 ปิดวงจร ให้กระแสไหลก่อน'); addRow({c:mys?'ปริศนา':CFG[cfg].t+(rev?' (กลับ 1)':''),R:RL.toFixed(1)},{V:+Vt().toFixed(2),I:+Iload().toFixed(3)}); resolvePred(); }
 function drawGraph(){ const dn=doneRows(), l=dn[dn.length-1], pts=l?dn.filter(r=>r.c===l.c).map(r=>[r.I,r.V]):[], fit=linFit(pts); plotAny($('graphCanvas'),{xl:'I (A)',yl:'V (V)',xr:[0,pts.length?Math.max(...pts.map(p=>p[0]))*1.25:2],yr:[0,pts.length?Math.max(...pts.map(p=>p[1]))*1.3:5],dots:pts,line:fit}); if($('graphNote')) $('graphNote').innerHTML=fit?`จุดตัดแกน V = ε ≈ <b style="color:var(--accent3)">${fmt(fit.c,2)}</b> V · ความชัน = −r ≈ <b>${fmt(-fit.m,3)}</b> Ω`:'กราฟใช้การต่อเดียวกับแถวล่าสุด'; }
-function buildCells(){ if(!P.cells) return; while(P.cells.children.length) P.cells.remove(P.cells.children[0]); if(mys){ const b=rbox(22,8,12,.6,P.steel); b.position.set(0,4,0); P.cells.add(b); const q=textPlate('?',4,4,'#fde047'); q.position.set(0,6,6.1); P.cells.add(q); return; } const n=CFG[cfg].n; for(let i=0;i<n;i++){ const c=new THREE.Group(), body=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,9,18).rotateZ(Math.PI/2),enamel(0x16a34a,.35,.5)), cap=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,.7,10).rotateZ(Math.PI/2),okm().chrome); cap.position.x=4.8; c.add(body,cap); const isS=cfg.startsWith('s'), p=isS?i*11-(n-1)*5.5:(cfg==='m4'?(i%2)*11-5.5:0), z=isS?0:cfg==='m4'?(i<2?-2.3:2.3):(i-(n-1)/2)*4; c.position.set(p,2,z); if(rev&&i===0&&isS){ c.rotation.y=Math.PI; body.material=enamel(0xdc2626,.35,.5); } P.cells.add(c); } }
-function init3D(){ if(!base3D()) return; const M=okm(); const bs=rbox(70,1.5,40,.4,P.wood); bs.position.y=.75; scene.add(bs); P.cells=new THREE.Group(); P.cells.position.set(-14,1.5,-8); scene.add(P.cells); const tray=rbox(38,1,18,.3,M.black); tray.position.set(-14,1.8,-8); scene.add(tray); P.lamp=makeLamp(22,-8); P.lamp.g.position.y=1.5; P.pan=new THREE.Group(); P.pan.position.set(-4,0,12); scene.add(P.pan); const pb=rbox(30,9,5,.5,M.anod); pb.position.y=4.5; P.pan.add(pb); P.sV=makeScreen(P.pan,13,4.2,-7,4.3,2.53,380,120); P.sI=makeScreen(P.pan,13,4.2,7,4.3,2.53,380,120); const a=textPlate('โวลต์มิเตอร์',10,1,'#e2e8f0'), b=textPlate('แอมมิเตอร์',10,1,'#e2e8f0'); a.position.set(-7,7.3,2.53); b.position.set(7,7.3,2.53); P.pan.add(a,b); tube([V3(-30,3,-5),V3(-32,2,6),V3(-18,2,11),V3(-11,3,11)],P.matR,.15); tube([V3(2,3,-5),V3(8,2,2),V3(18,2,-4),V3(21,3,-5)],P.matB,.15); P.lb=lblSpr(13); P.lb.s.position.set(-14,14,-8); scene.add(P.lb.s); buildCells(); resize3D(); setView('iso'); runLoop(stepV); }
+/* สายในรางถ่าน (พิกัดในกลุ่ม P.cells): อนุกรม = ต่อหัวท้าย · ขนาน = รวมที่บัสบาร์สองข้าง ขั้ว + อยู่ขวา */
+function link(x1,x2,z){ if(!window.KPWire) return; P.cells.add(KPWire.mesh([[x1,2,z],[x2,2,z]],x2>0&&x1>0?P.matR:x1<0&&x2<0?P.matB:okm().chrome,.24)); }
+function busbar(x,zs){ if(!window.KPWire) return; P.cells.add(KPWire.mesh([[x,2,Math.min(...zs)],[x,2,Math.max(...zs)]],x>0?P.matR:P.matB,.3)); KPWire.dot(P.cells,[x,2,0]); }
+function wireCells(){ const n=CFG[cfg].n, zs=cfg==='m4'?[-2.3,2.3]:cfg.startsWith('p')?Array.from({length:n},(_,i)=>(i-(n-1)/2)*4):[0], m=cfg==='m4'?2:cfg.startsWith('p')?1:n, e=(m-1)*5.5+4.5, b=e+2.5, par=zs.length>1; zs.forEach(z=>{ for(let i=1;i<m;i++) link((i-1)*11-(m-1)*5.5+4.5,i*11-(m-1)*5.5-4.5,z); link(-e,par?-b:-19,z); link(e,par?b:19,z); }); if(par){ busbar(-b,zs); busbar(b,zs); link(-b,-19,0); link(b,19,0); } }
+function buildCells(){ if(!P.cells) return; while(P.cells.children.length) P.cells.remove(P.cells.children[0]); if(mys){ const b=rbox(22,8,12,.6,P.steel); b.position.set(0,4,0); P.cells.add(b); const q=textPlate('?',4,4,'#fde047'); q.position.set(0,6,6.1); P.cells.add(q); link(-11,-19,0); link(11,19,0); return; } const n=CFG[cfg].n; for(let i=0;i<n;i++){ const c=new THREE.Group(), body=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,9,18).rotateZ(Math.PI/2),enamel(0x16a34a,.35,.5)), cap=new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,.7,10).rotateZ(Math.PI/2),okm().chrome); cap.position.x=4.8; c.add(body,cap); const isS=cfg.startsWith('s'), p=isS?i*11-(n-1)*5.5:(cfg==='m4'?(i%2)*11-5.5:0), z=isS?0:cfg==='m4'?(i<2?-2.3:2.3):(i-(n-1)/2)*4; c.position.set(p,2,z); if(rev&&i===0&&isS){ c.rotation.y=Math.PI; body.material=enamel(0xdc2626,.35,.5); } P.cells.add(c); } wireCells(); }
+/* วงเดียวเหมือนแผนภาพ: ขั้ว + → หลอด (โหลด) → แอมมิเตอร์ → ขั้ว − · โวลต์มิเตอร์คร่อมที่ ● */
+function wirePanel(){ const G=new THREE.MeshStandardMaterial({color:0x16a34a,roughness:.5}), b=1.85, F=15, Y=2.75, L1=21.5, L2=18.8, K=window.KPWire, up=(x,z)=>[V3(x,Y,F),V3(x,Y,F+1),V3(x,b,F+1),V3(x,b,z)];
+  if(K){ [[-12.5,0x17191e],[-9.5],[1.5,0x17191e],[4.5]].forEach(([x,c])=>K.post(scene,[x,Y,F],c)); K.dot(scene,[13.5,b,-8]); K.dot(scene,[1.5,b,L1]); }
+  tube([V3(5,3.5,-8),V3(8,3.5,-8),V3(8,b,-8),V3(17,b,-8),V3(17,3.5,-8),V3(21,3.5,-8)],P.matR,.22);
+  tube([V3(23,3.5,-8),V3(28,3.5,-8),V3(28,b,-8),V3(28,b,L1),...up(-9.5,L1).reverse()],P.matB,.22);
+  tube([...up(-12.5,L1),V3(-35.5,b,L1),V3(-35.5,b,-8),V3(-35.5,3.5,-8),V3(-33,3.5,-8)],P.matB,.22);
+  tube([...up(4.5,L2),V3(13.5,b,L2),V3(13.5,b,-8)],G,.2); tube(up(1.5,L1),G,.2); }
+function init3D(){ if(!base3D()) return; const M=okm(); const bs=rbox(74,1.5,46,.4,P.wood); bs.position.set(0,.75,2); scene.add(bs); P.cells=new THREE.Group(); P.cells.position.set(-14,1.5,-8); scene.add(P.cells); const tray=rbox(38,1,18,.3,M.black); tray.position.set(-14,1.8,-8); scene.add(tray); P.lamp=makeLamp(22,-8); P.lamp.g.position.y=1.5; P.pan=new THREE.Group(); P.pan.position.set(-4,1.5,12); scene.add(P.pan); const pb=rbox(30,9,5,.5,M.anod); pb.position.y=4.5; P.pan.add(pb); P.sV=makeScreen(P.pan,13,4.2,7,4.3,2.53,380,120); P.sI=makeScreen(P.pan,13,4.2,-7,4.3,2.53,380,120); const a=textPlate('โวลต์มิเตอร์',10,1,'#e2e8f0'), b=textPlate('แอมมิเตอร์',10,1,'#e2e8f0'); a.position.set(7,7.3,2.53); b.position.set(-7,7.3,2.53); P.pan.add(a,b); wirePanel();  P.lb=lblSpr(13); P.lb.s.position.set(-14,14,-8); scene.add(P.lb.s); buildCells(); resize3D(); setView('iso'); runLoop(stepV); }
 function stepV(dt){ const v=Vt(), i=Iload(), k=v.toFixed(2)+i.toFixed(3); P.lamp.set(Math.min(1,i*i*RL/8)); if(P.k!==k){ P.k=k; drawReadout(P.sV,(swOn?v:Epk()).toFixed(2),'V',true); drawReadout(P.sI,i.toFixed(3),'A',true,'#7dd3fc'); } drawLbl(P.lb,mys?'กล่องปริศนา':CFG[cfg].t); }
-function setView(v){ curView=v; const VW={iso:[0,10,0,.05,.42,88],cells:[-14,4,-8,0,.8,44],meter:[-4,4.3,12,0,.1,34]}; setCam(VW[v]); }
+function setView(v){ curView=v; const VW={iso:[-3,3,5,.0001,.72,84],cells:[-14,4,-8,0,.8,44],meter:[-4,5.8,12,0,.1,34]}; setCam(VW[v]); orbit.dist*=(v==='iso'&&camera?Math.max(1,Math.min(1.6,1.4/camera.aspect)):1); }
 function autoTxt(){ return `ε = <b>${fmt(Epk(),2)}</b> V · r = <b>${fmt(Rpk(),3)}</b> Ω · R = <b>${RL.toFixed(1)}</b> Ω · I = <b>${fmt(Iload(),3)}</b> A`; }
 TB={rows:[],fix:[['c','การต่อ'],['R','R (Ω)']],inp:[['V','V (V)',.05,.01],['I','I (A)',.02,.001]],der:[['P ออก (W)',r=>fmt(r.V*r.I,2)]],file:'Lab165_batteries.csv'};
 CHK={e:{id:'eInput',T:()=>3,tol:3,dg:2,bad:'ต่ออนุกรม ε รวม = nε'},r:{id:'rInput',T:()=>1,tol:6,dg:2,bad:'ต่ออนุกรม r รวม = nr'}};
@@ -493,7 +505,7 @@ window.addEventListener('DOMContentLoaded',()=>{ XTABS=[['v','V กับ I']]; 
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20261228-4"></script>
+<script src="../kp-auth.js?v=20270102-4"></script>
 
 <!-- KP Page Access Guard -->
 <script>
@@ -560,6 +572,6 @@ window.KP_TUTOR = { title:'ต่อถ่านแบบใดให้อะ�
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20261228-4"></script>
+<script src="../_shared/kp-labmode.js?v=20270102-4"></script>
 </body>
 </html>

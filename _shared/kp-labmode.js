@@ -23,6 +23,7 @@
     var s = document.createElement('script'); s.src = src.replace('kp-labmode.js', 'kp-easy.js'); document.head.appendChild(s);
     if (!window.KPGoal) { var g = document.createElement('script'); g.src = src.replace('kp-labmode.js', 'kp-goal.js'); document.head.appendChild(g); }
     if (!window.KPStart) { var t = document.createElement('script'); t.src = src.replace('kp-labmode.js', 'kp-start.js'); document.head.appendChild(t); }
+    if (!window.KPCircuit) { var ci = document.createElement('script'); ci.src = src.replace('kp-labmode.js', 'kp-circuit.js'); document.head.appendChild(ci); }
     /* 🖼 ภาพเต็มหน้า ไม่มีแผงข้าง (kp-shell.js) — ซ่อนหน้าแบบเดิมไว้ชั่วครู่ ไม่ให้เห็นแวบหนึ่ง */
     if (window.KP_SHELL !== false && !window.KP_FULL && !navigator.webdriver && innerWidth > 900 && document.getElementById('tab-sim')) { var w = document.createElement('style'); w.textContent = 'body.kpx-wait>*{opacity:0;animation:kpxW 0s 1.5s forwards}@keyframes kpxW{to{opacity:1}}'; document.head.appendChild(w); document.body.classList.add('kpx-wait'); }
     var x = document.createElement('script'); x.src = src.replace('kp-labmode.js', 'kp-shell.js'); x.onerror = function(){ document.body.classList.remove('kpx-wait'); }; document.head.appendChild(x); })();   /* 🎯 แถบเป้าหมายของแลป */
@@ -300,7 +301,7 @@
     var el = $el(s.el);
     if (el && el.contains(e.target)) { if (e.type === 'click' && T.clicked === false) T.clicked = true; return; }
     if (s.free) return;
-    if (e.target.closest && e.target.closest('.kp-topbar,#kp-auth-modal,#kpMBar .tabs,.kp-vbtns')) return;
+    if (e.target.closest && e.target.closest('.kp-topbar,#kp-auth-modal,#kpMBar .tabs,.kp-vbtns,.kpcQ,#kpcWin')) return;
     /* ภาพ 3D หมุน/ซูม/เลื่อนได้เสมอ แม้อยู่ในโหมดสอน */
     if (window.KPReal3D && KPReal3D.renderers.some(function(r){ return r.domElement === e.target; })) return;
     e.preventDefault(); e.stopImmediatePropagation();

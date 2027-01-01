@@ -338,7 +338,8 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20261228-4"></script>
+<script src="../_shared/kp-real3d.js?v=20270102-4"></script>
+<script src="../_shared/kp-wire.js?v=20270102-4"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════
    KP Science — Lab 109 การต่อตัวต้านทานอนุกรม/ขนาน (3D) · หน่วย V, A, Ω
@@ -452,10 +453,10 @@ function checkP(){ const v=parseFloat($('ans-p').value), el=$('ansPMsg'); const 
 
 /* ═══════════ 3D ═══════════ */
 let renderer,scene,camera,P={},TEXS=[];
-const PSX=-30, CPX=10, AMX=-8, AMZ=17, VMX=22, VMZ=17;
+const PSX=-30, CPX=16, AMX=-10, AMZ=25, VMX=16, VMZ=25;   /* วางตามแผนภาพวงจร: แหล่งจ่ายซ้าย · A ในเส้นทางกระแส · V อยู่หน้าแผงตัวต้านทาน */
 const orbit={target:null,dist:60,az:0.15,el:0.3};
 function fitDist(wCm,hCm){ const el=$('view3d'), asp=Math.max(0.4,(el.clientWidth||800)/(el.clientHeight||380)), t=Math.tan(36*Math.PI/360); return Math.max(3,Math.min(600, Math.max(hCm/(2*t), wCm/(2*t*asp))*1.06)); }
-const VIEWS={ iso:{t:[2,3,6], d:()=>fitDist(104,64), az:0.05, el:0.62},
+const VIEWS={ iso:{t:[1,1,13], d:()=>fitDist(92,68), az:0.0001, el:0.95},
   vm:{t:[VMX,2,VMZ], d:()=>fitDist(19,24), az:0.0001, el:1.16}, am:{t:[AMX,2,AMZ], d:()=>fitDist(19,24), az:0.0001, el:1.16},
   board:{t:[CPX,2.5,0], d:()=>fitDist(38,26), az:0.0001, el:0.88} };
 const vnum=q=>(typeof q==='function')?q():q;
@@ -463,7 +464,7 @@ function texApply(t){ let an=8; try{ if(renderer&&renderer.capabilities&&rendere
 function canvasTex(w,h,fn){ const c=document.createElement('canvas'); c.width=w; c.height=h; fn(c.getContext('2d'),w,h); const t=texApply(new THREE.CanvasTexture(c)); TEXS.push({t,fn}); return t; }
 function redrawTexs(){ TEXS.forEach(o=>{ const c=o.t.image; o.fn(c.getContext('2d'),c.width,c.height); o.t.needsUpdate=true; }); }
 function redrawTex(t){ const o=TEXS.find(o=>o.t===t); if(!o) return; const c=t.image; o.fn(c.getContext('2d'),c.width,c.height); t.needsUpdate=true; }
-function labelPlane(w,h,txt,col,bg){ const tex=canvasTex(512,128,(g,W,Hh)=>{ g.fillStyle=bg||'#0f172a'; g.fillRect(0,0,W,Hh); g.fillStyle=col; g.font='bold 54px "IBM Plex Sans Thai",sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(txt,W/2,Hh/2); }); return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex})); }
+function labelPlane(w,h,txt,col,bg){ const tex=canvasTex(512,128,(g,W,Hh)=>{ g.fillStyle=bg||'#0f172a'; g.fillRect(0,0,W,Hh); g.fillStyle=col; g.font='bold 54px "IBM Plex Sans Thai",sans-serif'; g.textAlign='center'; g.textBaseline='middle'; { const mw=g.measureText(txt).width; if(mw>W-28) g.font='bold '+Math.floor(54*(W-28)/mw)+'px "IBM Plex Sans Thai",sans-serif'; } g.fillText(txt,W/2,Hh/2); }); return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex})); }
 function meterFn(g,w,h,cfg,val){ g.fillStyle='#f8fafc'; g.fillRect(0,0,w,h); g.strokeStyle='#0f172a'; g.lineWidth=6; g.strokeRect(4,4,w-8,h-8);
   const cx=w/2, cy=h*0.92, R=h*0.70, A0=Math.PI*1.22, A1=Math.PI*1.78, ang=v=>A0+(A1-A0)*v/cfg.max;
   g.strokeStyle='#0f172a'; g.lineWidth=3; g.beginPath(); g.arc(cx,cy,R,A0,A1); g.stroke();
@@ -544,13 +545,17 @@ function arcWire(a,b,col,lift){ const A=new THREE.Vector3(...a), B=new THREE.Vec
   M.y+=(lift===undefined?1.4:lift)+A.distanceTo(B)*0.04;
   const curve=new THREE.CatmullRomCurve3([A,A.clone().lerp(M,0.4),M,B.clone().lerp(M,0.4),B]);
   return new THREE.Mesh(new THREE.TubeGeometry(curve,40,0.27,10,false),new THREE.MeshPhysicalMaterial({color:col,roughness:.35,clearcoat:.6,clearcoatRoughness:.3})); }
-function pathWire(pts,col,r){ const V=pts.map(p=>new THREE.Vector3(...p)); const curve=new THREE.CatmullRomCurve3(V,false,'catmullrom',0.15);
+function pathWire(pts,col,r){ if(window.KPWire) return KPWire.mesh(pts,col,(r||0.22)*1.15); const V=pts.map(p=>new THREE.Vector3(...p)); const curve=new THREE.CatmullRomCurve3(V,false,'catmullrom',0.15);
   return new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(48,V.length*16),(r||0.22)*1.15,10,false),new THREE.MeshPhysicalMaterial({color:col,roughness:.35,clearcoat:.6,clearcoatRoughness:.3})); }
 function buildWires(){ if(!P.wireGrp) return;
   const key=wire+inCirc.map(v=>v?1:0).join(''); if(key===P.wireKey) return; P.wireKey=key;
   while(P.wireGrp.children.length){ const m=P.wireGrp.children.pop(); m.geometry.dispose(); m.material.dispose(); P.wireGrp.remove(m); }
   const add=(a,b,c,l)=>P.wireGrp.add(arcWire(a,b,c,l));
-  if(wire===0){                                  /* อนุกรม: ทางเดินเส้นเดียว ขั้ว + → ตัวที่ใส่ไว้ตามลำดับ → ขั้ว − */
+  const str=(pts,c)=>P.wireGrp.add(pathWire(pts,c,0.24));
+  if(window.KPWire){                             /* สายตรงหักมุมฉากแบบแผนภาพวงจร */
+    if(wire===0){ let cur=[NL,SY,0]; RES.forEach((R,i)=>{ if(!inCirc[i]) return; const p=slotPos(i); str([cur,[p[0]-HALF,SY,0]],0xdc2626); cur=[p[0]+HALF,SY,0]; }); str([cur,[NR,SY,0]],0xdc2626); }
+    else RES.forEach((R,i)=>{ if(!inCirc[i]) return; const p=slotPos(i); str([[NL,SY,0],[NL,SY,p[2]],[p[0]-HALF,SY,p[2]]],R.c); str([[p[0]+HALF,SY,p[2]],[NR,SY,p[2]],[NR,SY,0]],R.c); }); }
+  else if(wire===0){                                  /* อนุกรม: ทางเดินเส้นเดียว ขั้ว + → ตัวที่ใส่ไว้ตามลำดับ → ขั้ว − */
     let cur=[NL,4.2,0];
     RES.forEach((R,i)=>{ if(!inCirc[i]) return; const p=slotPos(i);
       add(cur,[p[0]-HALF,p[1],p[2]],0xdc2626); cur=[p[0]+HALF,p[1],p[2]]; });
@@ -603,7 +608,7 @@ function init3D(){ const cv=$('glCanvas'); if(typeof THREE==='undefined'){ $('no
     g.strokeStyle='rgba(210,240,225,.16)'; g.lineWidth=1.5; for(let x=0;x<=w;x+=u*2){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); } for(let y=0;y<=h;y+=u*2){ g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke(); }
     g.strokeStyle='rgba(230,250,240,.34)'; g.lineWidth=3; for(let x=0;x<=w;x+=u*10){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); } for(let y=0;y<=h;y+=u*10){ g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke(); }
     g.fillStyle='rgba(230,250,240,.45)'; g.font='bold 22px "Share Tech Mono",monospace'; for(let i=1;i<10;i++) g.fillText(String(i*10),i*u*10+6,24); });
-  const bench=rbox(98,0.5,50,0.3,new THREE.MeshStandardMaterial({map:matTex,roughness:.85})); bench.position.set(0,-0.25,6); scene.add(bench);
+  const bench=rbox(98,0.5,50,0.3,new THREE.MeshStandardMaterial({map:matTex,roughness:.85})); bench.position.set(0,-0.25,12); scene.add(bench);
   /* แหล่งจ่ายไฟ (แบบ Lab 108): กล่องขอบมนเคลือบเงา · แผงหน้ามีสเกล 0–10 รอบปุ่ม + ช่องระบาย · ขั้วต่อแดง/ดำด้านขวา · ขายาง */
   const ps=rbox(18,12,12,0.9,enamel(0x39404d,0.42,0.3)); ps.position.set(PSX,6,0); scene.add(ps);
   const psPanel=new THREE.Mesh(new THREE.PlaneGeometry(16.6,10.4),new THREE.MeshStandardMaterial({roughness:.55,map:canvasTex(830,520,(g,w,h)=>{ g.fillStyle='#2b313c'; g.fillRect(0,0,w,h); g.strokeStyle='rgba(255,255,255,.16)'; g.lineWidth=3; g.strokeRect(10,10,w-20,h-20);
@@ -632,9 +637,9 @@ function init3D(){ const cv=$('glCanvas'); if(typeof THREE==='undefined'){ $('no
     const body=rbox(16.4,2.4,20.6,1.1,enamel(0xd9a520,0.5,0.25)); body.position.y=1.2; g0.add(body);
     const tex=canvasTex(896,1120,(g,w,h)=>dmmFace(g,w,h,typeof cfgf==='function'?cfgf():cfgf,P[key+'val']||0,tag));
     const face=new THREE.Mesh(new THREE.PlaneGeometry(14,17.6),new THREE.MeshBasicMaterial({map:tex})); face.rotation.x=-Math.PI/2; face.position.set(0,2.42,0); g0.add(face);
-    [[-2.4,-7.7],[2.4,-7.7]].forEach(([jx,jz],i)=>{ const j=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.62,0.5,20),enamel(i?0xc42a2a:0x111111,0.4,0.6)); j.position.set(jx,2.55,jz); g0.add(j);
+    [[2.4,-7.7],[-2.4,-7.7]].forEach(([jx,jz],i)=>{ const j=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.62,0.5,20),enamel(i?0xc42a2a:0x111111,0.4,0.6)); j.position.set(jx,2.55,jz); g0.add(j);
       const hole=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.28,0.52,14),new THREE.MeshBasicMaterial({color:0x050505})); hole.position.set(jx,2.57,jz); g0.add(hole); });
-    P[key+'jack']=[[x-2.4,3.0,z-7.7],[x+2.4,3.0,z-7.7]];    /* [COM, ขั้ววัด] */
+    P[key+'jack']=[[x+2.4,3.0,z-7.7],[x-2.4,3.0,z-7.7]];    /* [COM, ขั้ววัด] */
     P[key+'tex']=tex; return face; };
   P.amFace=mkDMM(AMX,AMZ,AMC,'am','①'); P.vmFace=mkDMM(VMX,VMZ,VMC,'vm','②');
   /* แผงวงจร: เสาขั้วต่อซ้าย-ขวา + ตัวต้านทาน 3 ตัว · สายไฟต่อเชื่อมสร้างใหม่ตามรูปแบบการต่อ
@@ -678,15 +683,17 @@ function init3D(){ const cv=$('glCanvas'); if(typeof THREE==='undefined'){ $('no
   /* สายเส้นทางหลัก: แหล่งจ่าย → แอมมิเตอร์ → ขั้ว + ของแผง (อยู่เหนือโต๊ะ ด้านซ้าย)
      สายกลับ (ดำ) และสายโวลต์มิเตอร์ (เขียว) เดินลอดใต้แผงและอ้อมหลัง เพื่อไม่ให้บังวงจรบนแผง */
   const JA=P.amjack, JV=P.vmjack;
-  scene.add(pathWire([[PSX+9,3,4],[PSX+14,1.6,10],[AMX-2,1.2,AMZ+11],[JA[1][0],JA[1][1],JA[1][2]]],0xdc2626,0.24));       /* แหล่งจ่าย + → แจ็ก mA */
-  scene.add(pathWire([[JA[0][0],JA[0][1],JA[0][2]],[AMX+2,1.6,AMZ-12],[NL-1,2,4],[NL,4.2,0]],0xdc2626,0.24));               /* COM → ขั้ว + ของแผง */
-  scene.add(pathWire([[NR,4.2,0],[NR,1.6,-2],[NR,0.5,-8.6],[0,0.5,-8.6],[PSX+11,1.2,-8.6],[PSX+9,3,-4]],0x1e293b,0.22));    /* ขั้ว − → แหล่งจ่าย (ลอดใต้แผง) */
-  scene.add(wireMesh([PSX+9,3,-4],[PSX+9,3,4],0x1e293b));
-  scene.add(pathWire([[NL,4.2,0],[NL,1.6,3],[NL+2,0.6,9],[JV[1][0]-3,1.2,VMZ-11],[JV[1][0],JV[1][1],JV[1][2]]],0x16a34a,0.2));  /* ขั้ว + → แจ็ก VΩ */
-  scene.add(pathWire([[NR,4.2,0],[NR,1.6,3],[NR+1,0.6,9],[JV[0][0]+3,1.2,VMZ-11],[JV[0][0],JV[0][1],JV[0][2]]],0x16a34a,0.2)); /* ขั้ว − → แจ็ก COM */
+  const jin=(j,s)=>[[j[0],.35,j[2]+s*3.9],[j[0],4,j[2]+s*3.9],[j[0],4,j[2]],j], jout=(j,s)=>jin(j,s).reverse(), dot=(p,c)=>{ if(window.KPWire) KPWire.dot(scene,p,c); };   /* เข้า/ออกรูขั้วมิเตอร์จากพื้นโต๊ะ · จุดต่อสาย */
+  const RL0=CPX-19, RR0=CPX+18;
+  scene.add(pathWire([[PSX+10.4,3,3],[PSX+13,3,3],[PSX+13,.35,3],[JA[1][0],.35,3],...jin(JA[1],-1)],0xdc2626,0.24));       /* แหล่งจ่าย + → A */
+  scene.add(pathWire([...jout(JA[0],-1),[JA[0][0],.35,0],[RL0,.35,0],[RL0,4.2,0],[NL,4.2,0]],0xdc2626,0.24));               /* A → ขั้ว + ของแผง */
+  scene.add(pathWire([[NR,4.2,0],[RR0,4.2,0],[RR0,.35,0],[RR0,.35,-12.5],[PSX+13,.35,-12.5],[PSX+13,.35,-3],[PSX+13,3,-3],[PSX+10.4,3,-3]],0x1e293b,0.24));   /* ขั้ว − → แหล่งจ่าย */
+  dot([RL0,.4,0]); dot([RR0,.4,0]);                                                                                     /* จุดต่อสองข้างของแผง */
+  scene.add(pathWire([[RL0,.35,0],[RL0,.35,VMZ-12.6],[JV[1][0],.35,VMZ-12.6],...jin(JV[1],-1)],0x16a34a,0.22));             /* V คร่อมแผง */
+  scene.add(pathWire([[RR0,.35,0],[RR0,.35,VMZ-12.6],[JV[0][0],.35,VMZ-12.6],...jin(JV[0],-1)],0x16a34a,0.22));
   /* ป้ายกำกับสายไฟ */
-  const lg1=labelPlane(15,2.2,'สายแดง–ดำ = วงจรหลัก (สายดำลอดใต้แผง)','#fca5a5','#0b1220'); lg1.position.set(PSX+10,0.05,8.5); lg1.rotation.x=-Math.PI/2; scene.add(lg1);
-  const lg2=labelPlane(14,2.2,'สายเขียว = มัลติมิเตอร์ ② (V)','#86efac','#0b1220'); lg2.position.set(VMX+2,0.05,4.5); lg2.rotation.x=-Math.PI/2; scene.add(lg2);
+  const lg1=labelPlane(15,2.2,'สายแดง–ดำ = วงจรหลัก','#fca5a5','#0b1220'); lg1.position.set(PSX+2,0.05,17); lg1.rotation.x=-Math.PI/2; scene.add(lg1);
+  const lg2=labelPlane(14,2.2,'สายเขียว = มัลติมิเตอร์ ② (V)','#86efac','#0b1220'); lg2.position.set(VMX+17.5,0.05,17); lg2.rotation.x=-Math.PI/2; scene.add(lg2);
   if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>redrawTexs()).catch(()=>{});
   setupPointer(cv); resize3D(); setView('iso'); update3D();
   let last=performance.now(); (function loop(now){ requestAnimationFrame(loop); const dt0=Math.min(0.05,(now-last)/1000), dt=simDt(dt0); last=now; if(!$('tab-sim').classList.contains('active')) return; stepHand(dt0); stepPhys(dt); update3D(); renderer.render(scene,camera); fr=(fr+1)%3; if(fr===0){ drawAll(); const e=$('view3d'), sk=e.clientWidth+'x'+e.clientHeight; if(sk!==szKey){ szKey=sk; resizeAll(); } } })(last); }
@@ -772,7 +779,7 @@ window.addEventListener('DOMContentLoaded',()=>{ ['in-v','in-i'].forEach(id=>$(i
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20261228-4"></script>
+<script src="../kp-auth.js?v=20270102-4"></script>
 <script>
   (function(){ var w = setInterval(function(){ if (typeof kpPageAccess === "function") { clearInterval(w); kpPageAccess("vlab:vpl06:lab-109", "../virtual-physics-lab-06.html"); } }, 50); setTimeout(function(){clearInterval(w)}, 5000); })();
 </script>
@@ -809,6 +816,6 @@ window.KP_TUTOR = (() => {
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20261228-4"></script>
+<script src="../_shared/kp-labmode.js?v=20270102-4"></script>
 </body>
 </html>

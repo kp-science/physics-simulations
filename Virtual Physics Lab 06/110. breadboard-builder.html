@@ -341,7 +341,8 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20261228-4"></script>
+<script src="../_shared/kp-real3d.js?v=20270102-4"></script>
+<script src="../_shared/kp-wire.js?v=20270102-4"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════
    KP Science — Lab 110 ต่อวงจรบนเบรดบอร์ดเอง (3D) · หน่วย V, A, Ω
@@ -539,7 +540,7 @@ let renderer,scene,camera,P={},TEXS=[];
 const PSX=-32, AMX=-13, AMZ=-26, VMX=13, VMZ=-26, BBZ=-2;   /* มิเตอร์อยู่ด้านบน (หลังเบรดบอร์ด) */
 const orbit={target:null,dist:70,az:0.15,el:0.5};
 function fitDist(wCm,hCm){ const el=$('view3d'), asp=Math.max(0.4,(el.clientWidth||800)/(el.clientHeight||380)), t=Math.tan(36*Math.PI/360); return Math.max(3,Math.min(900, Math.max(hCm/(2*t), wCm/(2*t*asp))*1.06)); }
-const VIEWS={ iso:{t:[-2,3,-8], d:()=>fitDist(108,74), az:0.04, el:0.70},
+const VIEWS={ iso:{t:[-2,2,-6], d:()=>fitDist(98,66), az:0.0001, el:0.86},
   bb:{t:[0,1.5,-9], d:()=>fitDist(40,36), az:0.0001, el:1.18},   /* เห็นทั้งเบรดบอร์ดและรูขั้วของมิเตอร์ */
   am:{t:[AMX,2,AMZ], d:()=>fitDist(19,25), az:0.0001, el:1.14}, vm:{t:[VMX,2,VMZ], d:()=>fitDist(19,25), az:0.0001, el:1.14} };
 const vnum=q=>(typeof q==='function')?q():q;
@@ -548,7 +549,7 @@ function canvasTex(w,h,fn){ const c=document.createElement('canvas'); c.width=w;
 function redrawTexs(){ TEXS.forEach(o=>{ const c=o.t.image; o.fn(c.getContext('2d'),c.width,c.height); o.t.needsUpdate=true; }); }
 function redrawTex(t){ const o=TEXS.find(o=>o.t===t); if(!o) return; const c=t.image; o.fn(c.getContext('2d'),c.width,c.height); t.needsUpdate=true; }
 function labelPlane(w,h,txt,col,bg){ const tex=canvasTex(512,128,(g,W,Hh)=>{ g.fillStyle=bg||'#0f172a'; g.fillRect(0,0,W,Hh); g.fillStyle=col; g.font='bold 54px "IBM Plex Sans Thai",sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(txt,W/2,Hh/2); }); return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex})); }
-function pathWire(pts,col,r){ const V=pts.map(p=>new THREE.Vector3(...p)); const curve=new THREE.CatmullRomCurve3(V,false,'catmullrom',0.15);
+function pathWire(pts,col,r){ if(window.KPWire) return KPWire.mesh(pts,col,(r||0.2)*1.15); const V=pts.map(p=>new THREE.Vector3(...p)); const curve=new THREE.CatmullRomCurve3(V,false,'catmullrom',0.15);
   return new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(48,V.length*16),(r||0.2)*1.15,10,false),new THREE.MeshPhysicalMaterial({color:col,roughness:.35,clearcoat:.6,clearcoatRoughness:.3})); }
 /* ── หน้าปัดมัลติมิเตอร์ (เหมือน Lab 108/109) ── */
 function dmmArc(g,cx,cy,R,cfg,val){ const A0=Math.PI*1.13, A1=Math.PI*1.87, ang=v=>A0+(A1-A0)*v/cfg.max;
@@ -732,7 +733,10 @@ function buildParts(){ if(!P.parts) return;
       [A,B].forEach(p=>{ const l=tag(pathWire([[p[0],1.2,p[2]],[p[0],2.6,p[2]]],0xcbd5e1,0.1),e); l.material.dispose(); l.material=chromeM(); }); }
     else if(k==='w'){ const jc= e.a.j? JACKS[e.a.j].c : (e.b.j? JACKS[e.b.j].c : col);      /* สายไฟใช้สีตามรูขั้วที่ต่อ */
       const ay= e.a.j?A[1]:1.2, by= e.b.j?B[1]:1.2, lift=3.2+Math.min(6,Math.hypot(A[0]-B[0],A[2]-B[2])*0.12);
-      tag(pathWire([[A[0],ay,A[2]],[A[0],ay+1.2,A[2]],[(A[0]+B[0])/2,lift,(A[2]+B[2])/2],[B[0],by+1.2,B[2]],[B[0],by,B[2]]],jc,0.18),e); } });
+      if(window.KPWire){ const q=elems.filter(x=>x.kind===k).indexOf(e), y=3.2+q%6*0.55, far=e.a.j||e.b.j, J=e.b.j?B:A, O=e.b.j?A:B, zl=J[2]+(J[2]<BBZ?2.9+q%4*0.75:0);   /* เดินตรงหักมุมฉาก แต่ละเส้นอยู่คนละระดับ */
+          const mid= far&&J[2]<BBZ? [[J[0],y,J[2]],[J[0],y,zl],[O[0],y,zl],[O[0],y,O[2]]] : [[J[0],y,J[2]],[O[0],y,J[2]],[O[0],y,O[2]]];
+          tag(pathWire([[J[0],J===A?ay:by,J[2]],...mid,[O[0],O===A?ay:by,O[2]]],jc,0.2),e); }
+        else tag(pathWire([[A[0],ay,A[2]],[A[0],ay+1.2,A[2]],[(A[0]+B[0])/2,lift,(A[2]+B[2])/2],[B[0],by+1.2,B[2]],[B[0],by,B[2]]],jc,0.18),e); } });
   /* จุดที่เลือก/รอวาง */
   if(pending){ const p=holePos(pending); const m=new THREE.Mesh(new THREE.TorusGeometry(0.75,0.14,8,20),new THREE.MeshBasicMaterial({color:0xfde047})); m.rotation.x=-Math.PI/2; m.position.set(p[0],1.35,p[2]); P.parts.add(m); }
   if(sel!=null){ const e=elems.find(x=>x.id===sel); if(e) [e.a,e.b].forEach((h,k)=>{ const p=holePos(h), on=moveEnd&&moveEnd.id===e.id&&moveEnd.k===k;
@@ -830,7 +834,7 @@ window.addEventListener('DOMContentLoaded',()=>{ ['in-v','in-i'].forEach(id=>$(i
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20261228-4"></script>
+<script src="../kp-auth.js?v=20270102-4"></script>
 <script>
   (function(){ var w = setInterval(function(){ if (typeof kpPageAccess === "function") { clearInterval(w); kpPageAccess("vlab:vpl06:lab-110", "../virtual-physics-lab-06.html"); } }, 50); setTimeout(function(){clearInterval(w)}, 5000); })();
 </script>
@@ -872,6 +876,6 @@ window.KP_TUTOR = (() => {
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20261228-4"></script>
+<script src="../_shared/kp-labmode.js?v=20270102-4"></script>
 </body>
 </html>

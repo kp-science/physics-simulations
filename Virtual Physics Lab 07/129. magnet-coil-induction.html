@@ -335,7 +335,8 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20261228-4"></script>
+<script src="../_shared/kp-real3d.js?v=20270102-4"></script>
+<script src="../_shared/kp-wire.js?v=20270102-4"></script>
 <script>
 /* ── ตัวช่วยกลาง ── */
 const $ = id => document.getElementById(id);
@@ -376,7 +377,7 @@ const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 function letterSprite(t,bg){ const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d'); g.fillStyle=bg; g.beginPath(); g.arc(64,64,58,0,7); g.fill(); g.fillStyle='#fff'; g.font='bold 84px "IBM Plex Sans Thai", sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,64,68); const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false})); s.scale.set(2.2,2.2,1); s.renderOrder=5; s.userData.kpLabel=false; return s; }
 function forceArrow(c){ const m=new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true}), g=new THREE.Group(), sh=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,1,10),m), hd=new THREE.Mesh(new THREE.ConeGeometry(.72,1.6,14),m); sh.renderOrder=hd.renderOrder=6; g.add(sh,hd); g.userData={sh,hd}; g.visible=false; scene.add(g); return g; }
 function aimArrow(g,x,y,z,dx,dy,dz,len){ g.position.set(x,y,z); _d.set(dx,dy,dz).normalize(); g.quaternion.setFromUnitVectors(_up,_d); const u=g.userData, l=Math.max(.1,len-1.6); u.sh.scale.y=l; u.sh.position.y=l/2; u.hd.position.y=l+.8; }
-function tube(pts,mat,r){ const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(40,pts.length*10),r||.17,8,false),mat); scene.add(m); return m; }
+function tube(pts,mat,r){ if(window.KPWire){ const k=KPWire.mesh(pts,mat,Math.max(r||.17,.2)); scene.add(k); return k; } const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(40,pts.length*10),r||.17,8,false),mat); scene.add(m); return m; }
 function base3D(){ const cv=$('glCanvas'); if(typeof THREE==='undefined'){ $('nothree').style.display='flex'; return false; }
   try{ renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); }catch(e){ $('nothree').innerHTML='⚠️ อุปกรณ์/เบราว์เซอร์นี้ไม่รองรับ WebGL จึงแสดงภาพ 3D ไม่ได้'; $('nothree').style.display='flex'; return false; }
   renderer.setPixelRatio(Math.min(devicePixelRatio,2)); scene=new THREE.Scene(); camera=new THREE.PerspectiveCamera(38,1,1,900);
@@ -477,6 +478,10 @@ function stepSim(dt){ const n=Math.max(1,Math.min(80,Math.ceil(dt/.002))), h=dt/
   stepNeedle(P.galvo,eFilt*1000/rng,dt); }
 
 /* ═══════════ อุปกรณ์ 3D ═══════════ */
+/* เดินสายแบบแผนภาพวงจร (kp-wire.js): wOut = ออกจากขั้วแล้วเลี้ยวไปตามช่อง z · wTo = เข้าขั้วจากพื้นช่อง z · hop = ยกสายข้ามเส้นอื่น */
+const wOut=(p,z,x,hop)=>hop?[p.clone(),V3(p.x,p.y,z),V3(p.x,.45,z),V3(x,.45,z)]:[p.clone(),V3(p.x,p.y,p.z+.9),V3(p.x,.45,p.z+.9),V3(p.x,.45,z),V3(x,.45,z)];
+const wTo=(x,y,zf,z,f)=>{ f=f||.45; return [V3(x,f,z),V3(x,f,zf+1),V3(x,y,zf+1),V3(x,y,zf)]; }, wFrom=(x,y,zf,z,f)=>wTo(x,y,zf,z,f).reverse();
+const wDot=(x,z,y)=>{ if(window.KPWire) KPWire.dot(scene,[x,y||.5,z]); }, wPost=(x,y,z,c,a)=>{ if(window.KPWire) KPWire.post(scene,[x,y,z],c,a); };
 function init3D(){ if(!base3D()) return; const M=okm();
   const base=rbox(16,1.2,14,.3,P.wood); base.position.set(0,.6,0); scene.add(base);
   /* ขดลวด: ไส้พลาสติก ลวดพัน หน้าแปลน */
@@ -493,10 +498,10 @@ function init3D(){ if(!base3D()) return; const M=okm();
   const postC=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,Y0-2,14),M.alu); postC.position.set(ROD,(Y0+2)/2,0); P.gCar.add(postC); const car=rbox(7,1.8,4,.3,enamel(0x0ea5e9,.4,.4)); car.position.set(ROD,2.6,0); P.gCar.add(car);
   P.hitM=new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.1,9,12).rotateZ(Math.PI/2)); P.hitM.position.set(0,Y0,0); P.hitM.visible=false; P.gCar.add(P.hitM); P.hitC=new THREE.Mesh(new THREE.BoxGeometry(8,7,5)); P.hitC.position.set(ROD,4,0); P.hitC.visible=false; P.gCar.add(P.hitC);
   /* แกลแวนอมิเตอร์ + เครื่องบันทึก */
-  P.galvo=makeGalvo(-20,11,.35); faceGalvo(P.galvo,rng,'mV');
+  P.galvo=makeGalvo(-20,11,0); faceGalvo(P.galvo,rng,'mV');
   P.gLog=new THREE.Group(); P.gLog.position.set(6,0,-19); P.gLog.scale.setScalar(.9); scene.add(P.gLog); const fr=rbox(38,22.5,2.4,.6,M.anod); fr.position.y=18.2; P.gLog.add(fr); const ft=rbox(14,1.6,8,.3,M.anod); ft.position.y=.8; P.gLog.add(ft); const nk=rbox(3,6,2,.2,M.anod); nk.position.y=4.2; P.gLog.add(nk); P.scr=makeScreen(P.gLog,36,20.2,0,18.2,1.24,832,467);
-  tube([V3(-2.6,Y0-4.4,2.5),V3(-2.6,.5,5),V3(-10,.4,9),V3(P.galvo.termR.x+4,.4,P.galvo.termR.z+3),P.galvo.termR],P.matR||enamel(0xdc2626,.5,.3),.15);
-  tube([V3(2.6,Y0-4.4,2.5),V3(2.6,.5,7),V3(-10,.4,12),V3(P.galvo.termB.x-1,.4,P.galvo.termB.z+4),P.galvo.termB],enamel(0x1b1d22,.5,.3),.15);
+  /* วงเดียว: ปลายขดลวดสองข้าง → แกลแวนอมิเตอร์ */ const gR=P.galvo.termR, gB=P.galvo.termB, mR=P.matR||enamel(0xdc2626,.5,.3); tube([V3(-2.6,Y0-4.4,2.5),V3(-2.6,Y0-4.4,8),V3(-2.6,.45,8),V3(-2.6,.45,17),V3(gR.x,.45,17),V3(gR.x,1.2,17),gR],mR,.2);
+  tube([V3(2.6,Y0-4.4,2.5),V3(2.6,Y0-4.4,8),V3(2.6,.45,8),V3(2.6,.45,19.4),V3(gB.x,.45,19.4),V3(gB.x,1.2,19.4),gB],enamel(0x1b1d22,.5,.3),.2);
   tube([V3(4,.6,-4),V3(6,.4,-12),V3(6,.4,-16)],enamel(0x64748b,.5,.3),.14);
   P.flow=new THREE.InstancedMesh(new THREE.ConeGeometry(.3,.8,10),new THREE.MeshBasicMaterial({color:0xfacc15,depthTest:false,transparent:true}),24); P.flow.renderOrder=6; P.flow.frustumCulled=false; scene.add(P.flow);
   P.fB=forceArrow(0x22c55e); P.poleR=letterSprite('N','#dc2626'); P.poleL=letterSprite('S','#2563eb'); P.poleR.position.set(4.6,Y0+5.2,0); P.poleL.position.set(-4.6,Y0+5.2,0); scene.add(P.poleR,P.poleL);
@@ -519,7 +524,7 @@ function drawLogger(){ const S=P.scr, c=S.c, g=c.getContext('2d'), W=c.width, H=
   g.strokeStyle='#4ade80'; g.lineWidth=3.5; g.lineJoin='round'; g.beginPath(); pts.forEach((q,i)=>{ const x=px(q[0]), y=py(q[1]); i?g.lineTo(x,y):g.moveTo(x,y); }); g.stroke();
   g.textAlign='left'; g.font='bold 27px "IBM Plex Sans Thai", sans-serif'; g.fillStyle='#e2e8f0'; if(run){ g.fillText('ε สูงสุด ',18,38); g.font='bold 34px "Share Tech Mono", monospace'; g.fillStyle='#4ade80'; g.fillText(Math.round(run.pk)+' mV',150,40); g.font='bold 27px "IBM Plex Sans Thai", sans-serif'; g.fillStyle='#e2e8f0'; g.fillText('พื้นที่ช่วงแรก ',370,38); g.font='bold 34px "Share Tech Mono", monospace'; g.fillStyle='#4ade80'; g.fillText(run.ar.toFixed(2)+' mV·s',565,40); } else { g.fillText(running?'กำลังบันทึก...':'ε (mV) กับเวลา (s) · บันทึกต่อเนื่อง 4 s ล่าสุด',18,38); }
   g.font='21px "IBM Plex Sans Thai", sans-serif'; g.fillStyle='#94a3b8'; g.textAlign='right'; g.fillText('t (s)',W-18,H-6); S.t.needsUpdate=true; }
-function setView(v){ curView=v; const VW={iso:[6,8.5,0,.2,.3,70],side:[6,8,0,0,.1,58],galvo:[-20,6,11,.35,.2,25],logger:[6,16.4,-19,0,.04,36]}; setCam(VW[v]); }
+function setView(v){ curView=v; const VW={iso:[3,7,2,.06,.42,78],side:[6,8,0,0,.1,58],galvo:[-20,6,11,0,.2,25],logger:[6,16.4,-19,0,.04,36]}; setCam(VW[v]); orbit.dist*=(v==='iso'&&camera?Math.max(1,Math.min(1.6,1.65/camera.aspect)):1); /* จอแคบ: ถอยกล้องให้เห็นครบวงจร */ }
 window.addEventListener('DOMContentLoaded',()=>{ renderPredBtns(); init3D(); setN(200); setB(.3); setRng(100); setVel(50); renderXBtns(); renderLenz(); setMode('manual'); renderTable(); $('predLog').textContent='ยังไม่ได้ทาย — เลือกคำตอบบนแถบด้านบน'; if(scene) phiP=phi1(xm); setInterval(()=>syncUI(),300); });
 
 </script>
@@ -558,7 +563,7 @@ window.addEventListener('DOMContentLoaded',()=>{ renderPredBtns(); init3D(); set
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20261228-4"></script>
+<script src="../kp-auth.js?v=20270102-4"></script>
 
 <!-- KP Page Access Guard -->
 <script>
@@ -629,6 +634,6 @@ window.KP_TUTOR = {
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20261228-4"></script>
+<script src="../_shared/kp-labmode.js?v=20270102-4"></script>
 </body>
 </html>

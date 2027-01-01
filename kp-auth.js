@@ -59,7 +59,7 @@ const VLAB_SERIES = {
   },
   vpl06: {
     label: 'Virtual Lab 06 (ไฟฟ้ากระแสและวงจร)',
-    labs: ['lab-108','lab-109','lab-110','lab-111','lab-112','lab-113','lab-114','lab-115','lab-165']
+    labs: ['lab-108','lab-109','lab-110','lab-111','lab-112','lab-113','lab-114','lab-115','lab-165','lab-173']
   },
   vpl07: {
     label: 'Virtual Lab 07 (แม่เหล็กไฟฟ้า)',

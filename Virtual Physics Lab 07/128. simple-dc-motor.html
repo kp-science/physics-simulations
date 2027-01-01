@@ -345,7 +345,8 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20261228-4"></script>
+<script src="../_shared/kp-real3d.js?v=20270102-4"></script>
+<script src="../_shared/kp-wire.js?v=20270102-4"></script>
 <script>
 /* ── ตัวช่วยกลาง ── */
 const $ = id => document.getElementById(id);
@@ -386,7 +387,7 @@ const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 function letterSprite(t,bg){ const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d'); g.fillStyle=bg; g.beginPath(); g.arc(64,64,58,0,7); g.fill(); g.fillStyle='#fff'; g.font='bold 84px "IBM Plex Sans Thai", sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,64,68); const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false})); s.scale.set(2.2,2.2,1); s.renderOrder=5; s.userData.kpLabel=false; return s; }
 function forceArrow(c){ const m=new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true}), g=new THREE.Group(), sh=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,1,10),m), hd=new THREE.Mesh(new THREE.ConeGeometry(.72,1.6,14),m); sh.renderOrder=hd.renderOrder=6; g.add(sh,hd); g.userData={sh,hd}; g.visible=false; scene.add(g); return g; }
 function aimArrow(g,x,y,z,dx,dy,dz,len){ g.position.set(x,y,z); _d.set(dx,dy,dz).normalize(); g.quaternion.setFromUnitVectors(_up,_d); const u=g.userData, l=Math.max(.1,len-1.6); u.sh.scale.y=l; u.sh.position.y=l/2; u.hd.position.y=l+.8; }
-function tube(pts,mat,r){ const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(40,pts.length*10),r||.17,8,false),mat); scene.add(m); return m; }
+function tube(pts,mat,r){ if(window.KPWire){ const k=KPWire.mesh(pts,mat,Math.max(r||.17,.2)); scene.add(k); return k; } const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(40,pts.length*10),r||.17,8,false),mat); scene.add(m); return m; }
 function base3D(){ const cv=$('glCanvas'); if(typeof THREE==='undefined'){ $('nothree').style.display='flex'; return false; }
   try{ renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); }catch(e){ $('nothree').innerHTML='⚠️ อุปกรณ์/เบราว์เซอร์นี้ไม่รองรับ WebGL จึงแสดงภาพ 3D ไม่ได้'; $('nothree').style.display='flex'; return false; }
   renderer.setPixelRatio(Math.min(devicePixelRatio,2)); scene=new THREE.Scene(); camera=new THREE.PerspectiveCamera(38,1,1,900);
@@ -472,6 +473,10 @@ function stepMotor(dt){ const n=Math.max(1,Math.min(60,Math.ceil(dt/.001))), h=d
 
 /* ═══════════ อุปกรณ์ 3D ═══════════ */
 function wrapTex(){ const c=document.createElement('canvas'); c.width=64; c.height=256; const g=c.getContext('2d'); g.fillStyle='#b5692e'; g.fillRect(0,0,64,256); for(let y=0;y<256;y+=8){ g.fillStyle='#e0975a'; g.fillRect(0,y,64,4); g.fillStyle='#7a4116'; g.fillRect(0,y+6,64,2); } const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t; }
+/* เดินสายแบบแผนภาพวงจร (kp-wire.js): wOut = ออกจากขั้วแล้วเลี้ยวไปตามช่อง z · wTo = เข้าขั้วจากพื้นช่อง z · hop = ยกสายข้ามเส้นอื่น */
+const wOut=(p,z,x,hop)=>hop?[p.clone(),V3(p.x,p.y,z),V3(p.x,.45,z),V3(x,.45,z)]:[p.clone(),V3(p.x,p.y,p.z+.9),V3(p.x,.45,p.z+.9),V3(p.x,.45,z),V3(x,.45,z)];
+const wTo=(x,y,zf,z,f)=>{ f=f||.45; return [V3(x,f,z),V3(x,f,zf+1),V3(x,y,zf+1),V3(x,y,zf)]; }, wFrom=(x,y,zf,z,f)=>wTo(x,y,zf,z,f).reverse();
+const wDot=(x,z,y)=>{ if(window.KPWire) KPWire.dot(scene,[x,y||.5,z]); }, wPost=(x,y,z,c,a)=>{ if(window.KPWire) KPWire.post(scene,[x,y,z],c,a); };
 function init3D(){ if(!base3D()) return; const M=okm();
   const board=rbox(30,1.5,26,.4,P.wood); board.position.y=.75; scene.add(board);
   const yoke=rbox(19,2,9,.2,P.steel); yoke.position.y=2.5; scene.add(yoke);
@@ -497,7 +502,7 @@ function init3D(){ if(!base3D()) return; const M=okm();
   const dsk=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,.5,36).rotateX(Math.PI/2),M.alu); dsk.position.z=-9.6; P.gCoil.add(dsk); const tab=new THREE.Mesh(new THREE.BoxGeometry(.6,1.4,.14),M.black); tab.position.set(0,3.2,-7.8); P.gCoil.add(tab); const tabArm=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,2.6,8),M.black); tabArm.position.set(0,1.3,-7.8); P.gCoil.add(tabArm);
   P.pad=rbox(1.8,.7,1.4,.1,new THREE.MeshStandardMaterial({color:0x7f1d1d,roughness:.95})); P.pad.position.set(0,Y0+3.2,-9.6); scene.add(P.pad); const padPost=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,Y0+6,8),M.chrome); padPost.position.set(1.6,(Y0+6)/2,-9.6); scene.add(padPost); P.padArm=new THREE.Mesh(new THREE.BoxGeometry(2,.2,.5),M.chrome); P.padArm.position.set(.8,Y0+3.7,-9.6); scene.add(P.padArm);
   const gt=new THREE.Group(); gt.position.set(0,Y0+3.3,-7.8); scene.add(gt); [-1,1].forEach(a=>{ const b=rbox(.5,1.6,1,.08,M.black); b.position.set(a*.85,1,0); gt.add(b); }); const gtTop=rbox(2.2,.4,1,.05,M.black); gtTop.position.y=1.9; gt.add(gtTop); P.gateLed=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),new THREE.MeshBasicMaterial({color:0x7f1d1d})); P.gateLed.position.set(.85,2.2,0); gt.add(P.gateLed);
-  P.psu=makePSU(25,12,null); P.mBox=new THREE.Group(); P.mBox.position.set(-25,0,12); scene.add(P.mBox); const mb=rbox(18,7.5,6,.5,M.anod); mb.position.y=3.75; P.mBox.add(mb); P.scrI=makeScreen(P.mBox,7.8,3.6,-4.3,4,3.03); P.scrR=makeScreen(P.mBox,7.8,3.6,4.3,4,3.03); [['กระแส',-4.3],['รอบ/นาที',4.3]].forEach(([t,x])=>{ const c=document.createElement('canvas'); c.width=256; c.height=56; const g=c.getContext('2d'); g.fillStyle='#e2e8f0'; g.font='bold 40px "IBM Plex Sans Thai", sans-serif'; g.textAlign='center'; g.fillText(t,128,42); const m=new THREE.Mesh(new THREE.PlaneGeometry(4.8,1.05),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true})); m.position.set(x,6.6,3.03); P.mBox.add(m); });
+  P.psu=makePSU(25,12,null); wPost(-30.8,1.1,15.4); wPost(-27.8,1.1,15.4,0x17191e); P.mBox=new THREE.Group(); P.mBox.position.set(-25,0,12); scene.add(P.mBox); const mb=rbox(18,7.5,6,.5,M.anod); mb.position.y=3.75; P.mBox.add(mb); P.scrI=makeScreen(P.mBox,7.8,3.6,-4.3,4,3.03); P.scrR=makeScreen(P.mBox,7.8,3.6,4.3,4,3.03); [['กระแส',-4.3],['รอบ/นาที',4.3]].forEach(([t,x])=>{ const c=document.createElement('canvas'); c.width=256; c.height=56; const g=c.getContext('2d'); g.fillStyle='#e2e8f0'; g.font='bold 40px "IBM Plex Sans Thai", sans-serif'; g.textAlign='center'; g.fillText(t,128,42); const m=new THREE.Mesh(new THREE.PlaneGeometry(4.8,1.05),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true})); m.position.set(x,6.6,3.03); P.mBox.add(m); });
   P.flow=new THREE.InstancedMesh(new THREE.ConeGeometry(.26,.7,10),new THREE.MeshBasicMaterial({color:0xfacc15,depthTest:false,transparent:true}),18); P.flow.renderOrder=6; P.flow.frustumCulled=false; P.gCoil.add(P.flow);
   P.field=new THREE.Group(); scene.add(P.field); [-1,1].forEach(j=>[-1,0,1].forEach(k=>{ const g=new THREE.Group(), ln=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,8.4,6).rotateZ(Math.PI/2),new THREE.MeshBasicMaterial({color:0x60a5fa})), hd=new THREE.Mesh(new THREE.ConeGeometry(.28,.8,10).rotateZ(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x3b82f6})); hd.position.x=2; g.add(ln,hd); g.position.set(0,Y0+j*2.4,k*3); P.field.add(g); }));
   P.fA=forceArrow(0x22c55e); P.fB=forceArrow(0x22c55e);
@@ -510,7 +515,10 @@ function showComm(){ P.cSplit.visible=comm==='split'; P.cSlip.visible=comm==='sl
 const LETTER={}; function setLetter(sp,n){ const k=n?'N':'S'; if(!LETTER[k]) LETTER[k]=letterSprite(k,n?'#dc2626':'#2563eb').material.map; sp.material.map=LETTER[k]; sp.material.needsUpdate=true; }
 function paintPoles(){ P.poles.forEach((q,i)=>{ const n=(i===0)===(pol>0); q.pl.material=n?P.matN:P.matS; setLetter(q.sp,n); }); }
 function paintCoil(){ const s=N>=200?1.45:1; P.coilParts.forEach(m=>{ m.scale.x=m.geometry.parameters.width<1?s:1; m.scale.y=s; if(m.geometry.parameters.depth<1) m.scale.z=s; }); }
-function rebuildCables(){ (P.cables||[]).forEach(c=>{ scene.remove(c); c.geometry.dispose(); }); const zR=comm==='split'?7:6.2, zB=comm==='split'?7:7.8, a=V3(1.72,1.8,zR), b=V3(-1.72,1.8,zB), mk=(p,to,mat)=>tube([p.clone(),V3(p.x,.45,p.z+3),V3(p.x-12,.45,p.z+2),V3(to.x+(to.x>0?4:-4),1.6,to.z+5),to],mat,.15); P.cables=dir>0?[mk(P.psu.termR,a,P.matR),mk(P.psu.termB,b,P.matB)]:[mk(P.psu.termR,b,P.matR),mk(P.psu.termB,a,P.matB)]; }
+function rebuildCables(){ (P.cables||[]).forEach(c=>{ scene.remove(c); c.geometry.dispose(); }); const zR=comm==='split'?7:6.2, zB=comm==='split'?7:7.8, X=1.72, F=15.4, Y=1.1, z1=18.6, z2=21;
+  /* วงเดียว: แหล่งจ่าย → ขดลวด → แอมมิเตอร์ → กลับแหล่งจ่าย · กลับขั้วไฟ = สายสองเส้นไขว้กันที่แหล่งจ่าย */
+  const [p,q,mp,mq]=dir>0?[P.psu.termR,P.psu.termB,P.matR,P.matB]:[P.psu.termB,P.psu.termR,P.matB,P.matR];
+  P.cables=[tube([...wOut(p,z1,X),V3(X,.45,14),V3(X,1.8,14),V3(X,1.8,zR)],mp), tube([...wOut(q,z2,-30.8,dir<0),...wTo(-30.8,Y,F,z2)],mq), tube([...wFrom(-27.8,Y,F,z1),V3(-X,.45,z1),V3(-X,.45,14),V3(-X,1.8,14),V3(-X,1.8,zB)],mq)]; }
 function drawPSU(){ drawReadout(P.psu.scr,(on?V:0).toFixed(1),'V',on); P.psu.led.material.color.setHex(on?0x22c55e:0x7f1d1d); P.pad.position.y=Y0+(brake>0?3.2-.38:3.2); P.pad.position.y=Y0+(brake>0?2.95:3.6); P.padArm.position.y=P.pad.position.y+.45; }
 function drawMeters(){ const a=Math.abs(iMean).toFixed(2), r=String(Math.round(rpmD)), k=a+'|'+r+'|'+on; if(k===lastScr) return; lastScr=k; drawReadout(P.scrI,a,'A',on); drawReadout(P.scrR,r,'',on); }
 const LOOP=[[3,0,-4.35],[3,0,4.35],[-3,0,4.35],[-3,0,-4.35]];
@@ -518,7 +526,7 @@ function stepVisual(dt){ P.gCoil.rotation.z=phi; drawMeters(); const lit=on&&Mat
   if(lit){ flowT=(flowT+dt*Math.sign(iCoil)*(.12+Math.min(.5,Math.abs(iCoil)*.25))+1)%1; const n=18, peri=[0,1,2,3]; for(let i=0;i<n;i++){ const t=(i/n+flowT)%1*4, k=Math.floor(t)%4, A=LOOP[k], B=LOOP[(k+1)%4], u=t-Math.floor(t); _v.set(A[0]+(B[0]-A[0])*u,.55,A[2]+(B[2]-A[2])*u); _d.set((B[0]-A[0])*Math.sign(iCoil),0,(B[2]-A[2])*Math.sign(iCoil)).normalize(); _q.setFromUnitVectors(_up,_d); _m.compose(_v,_q,_s); P.flow.setMatrixAt(i,_m); } P.flow.instanceMatrix.needsUpdate=true; }
   const show=mode==='auto'&&lit; P.fA.visible=P.fB.visible=show; if(show){ const s=Math.sign(iCoil)*pol, len=Math.min(8,2+Math.abs(iCoil)*2.2), cx=3*Math.cos(phi), cy=3*Math.sin(phi); aimArrow(P.fA,cx,Y0+cy,0,0,s,0,len); aimArrow(P.fB,-cx,Y0-cy,0,0,-s,0,len); } }
 function updateField(){ const show=mode==='auto'; P.field.visible=show; P.field.rotation.y=pol>0?0:Math.PI; }
-function setView(v){ curView=v; const VW={iso:[0,9,6,.24,.5,56],front:[0,Y0,0,0,.03,32],zoom:[-25,4.5,12,.05,.2,20]}; setCam(VW[v]); }
+function setView(v){ curView=v; const VW={iso:[0,6,7,.06,.6,74],front:[0,Y0,0,0,.03,32],zoom:[-25,4.5,12,.05,.2,20]}; setCam(VW[v]); orbit.dist*=(v==='iso'&&camera?Math.max(1,Math.min(1.6,1.6/camera.aspect)):1); /* จอแคบ: ถอยกล้องให้เห็นครบวงจร */ }
 window.addEventListener('DOMContentLoaded',()=>{ renderPredBtns(); init3D(); setComm('split'); setN(100); setB(.2); setV(3); setBrake(0); renderXBtns(); setMode('manual'); renderTable(); $('predLog').textContent='ยังไม่ได้ทาย — เลือกคำตอบบนแถบด้านบน แล้วกดปิดวงจร'; G={rev:0,flip:0,tried:{split:1}}; setInterval(()=>syncUI(),400); });
 
 </script>
@@ -557,7 +565,7 @@ window.addEventListener('DOMContentLoaded',()=>{ renderPredBtns(); init3D(); set
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20261228-4"></script>
+<script src="../kp-auth.js?v=20270102-4"></script>
 
 <!-- KP Page Access Guard -->
 <script>
@@ -628,6 +636,6 @@ window.KP_TUTOR = {
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20261228-4"></script>
+<script src="../_shared/kp-labmode.js?v=20270102-4"></script>
 </body>
 </html>

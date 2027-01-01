@@ -286,7 +286,8 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20261228-4"></script>
+<script src="../_shared/kp-real3d.js?v=20270102-4"></script>
+<script src="../_shared/kp-wire.js?v=20270102-4"></script>
 <script>
 /* ── ตัวช่วยกลาง ── */
 const $ = id => document.getElementById(id);
@@ -327,7 +328,7 @@ const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 function letterSprite(t,bg){ const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d'); g.fillStyle=bg; g.beginPath(); g.arc(64,64,58,0,7); g.fill(); g.fillStyle='#fff'; g.font='bold 84px "IBM Plex Sans Thai", sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,64,68); const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false})); s.scale.set(2.2,2.2,1); s.renderOrder=5; s.userData.kpLabel=false; return s; }
 function forceArrow(c){ const m=new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true}), g=new THREE.Group(), sh=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,1,10),m), hd=new THREE.Mesh(new THREE.ConeGeometry(.72,1.6,14),m); sh.renderOrder=hd.renderOrder=6; g.add(sh,hd); g.userData={sh,hd}; g.visible=false; scene.add(g); return g; }
 function aimArrow(g,x,y,z,dx,dy,dz,len){ g.position.set(x,y,z); _d.set(dx,dy,dz).normalize(); g.quaternion.setFromUnitVectors(_up,_d); const u=g.userData, l=Math.max(.1,len-1.6); u.sh.scale.y=l; u.sh.position.y=l/2; u.hd.position.y=l+.8; }
-function tube(pts,mat,r){ const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(40,pts.length*10),r||.17,8,false),mat); scene.add(m); return m; }
+function tube(pts,mat,r){ if(window.KPWire){ const k=KPWire.mesh(pts,mat,Math.max(r||.17,.2)); scene.add(k); return k; } const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(40,pts.length*10),r||.17,8,false),mat); scene.add(m); return m; }
 function base3D(){ const cv=$('glCanvas'); if(typeof THREE==='undefined'){ $('nothree').style.display='flex'; return false; }
   try{ renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); }catch(e){ $('nothree').innerHTML='⚠️ อุปกรณ์/เบราว์เซอร์นี้ไม่รองรับ WebGL จึงแสดงภาพ 3D ไม่ได้'; $('nothree').style.display='flex'; return false; }
   renderer.setPixelRatio(Math.min(devicePixelRatio,2)); scene=new THREE.Scene(); camera=new THREE.PerspectiveCamera(38,1,1,900);
@@ -418,15 +419,26 @@ function checkT(k){ const id={v:'vrInput',i:'irInput',h:'vhInput'}[k], v=parseFl
 /* ── 3D ── */
 function cup(x,z){ const M=okm(), g=new THREE.Group(); g.position.set(x,0,z); scene.add(g); const l=makeLamp(0,0,g), wt=new THREE.Mesh(new THREE.CylinderGeometry(5,5,6.5,32),new THREE.MeshPhysicalMaterial({color:0x7dd3fc,transparent:true,opacity:.28,roughness:.1})); wt.position.y=4.4; g.add(wt); const gs=new THREE.Mesh(new THREE.CylinderGeometry(5.3,5.3,9,32,1,true),new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.14,roughness:.05,side:THREE.DoubleSide,depthWrite:false})); gs.position.y=5.5; g.add(gs); const th=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,10,8),M.alu); th.position.set(3.3,7,1.4); g.add(th); const lb=lblSpr(8); lb.s.position.set(0,12.4,2); g.add(lb.s); return {l,lb}; }
 function meterPanel(x,z,rot,labels){ const M=okm(), g=new THREE.Group(); g.position.set(x,0,z); g.rotation.y=rot; scene.add(g); const n=labels.length, b=rbox(n*9.4+1,7.5,5,.5,M.anod); b.position.y=3.75; g.add(b); const scr=labels.map((t,i)=>{ const xx=(i-(n-1)/2)*9.4, S=makeScreen(g,8.6,3.6,xx,3.9,2.53), m=textPlate(t,8,1,'#e2e8f0'); m.position.set(xx,6.6,2.53); g.add(m); return S; }); return {g,scr}; }
+/* เดินสายแบบแผนภาพวงจร (kp-wire.js): wOut = ออกจากขั้วแล้วเลี้ยวไปตามช่อง z · wTo = เข้าขั้วจากพื้นช่อง z · hop = ยกสายข้ามเส้นอื่น */
+const wOut=(p,z,x,hop)=>hop?[p.clone(),V3(p.x,p.y,z),V3(p.x,.45,z),V3(x,.45,z)]:[p.clone(),V3(p.x,p.y,p.z+.9),V3(p.x,.45,p.z+.9),V3(p.x,.45,z),V3(x,.45,z)];
+const wTo=(x,y,zf,z,f)=>{ f=f||.45; return [V3(x,f,z),V3(x,f,zf+1),V3(x,y,zf+1),V3(x,y,zf)]; }, wFrom=(x,y,zf,z,f)=>wTo(x,y,zf,z,f).reverse();
+const wDot=(x,z,y)=>{ if(window.KPWire) KPWire.dot(scene,[x,y||.5,z]); }, wPost=(x,y,z,c,a)=>{ if(window.KPWire) KPWire.post(scene,[x,y,z],c,a); };
 function init3D(){ if(!base3D()) return; const M=okm(); const bd=rbox(46,1.5,18,.4,P.wood); bd.position.set(0,.75,-4); scene.add(bd); P.A=cup(-11,-4); P.D=cup(11,-4); [P.A,P.D].forEach(q=>q.l.g.position.y=1.5);
-  P.mp=meterPanel(0,13,0,['Vrms มิเตอร์','Irms มิเตอร์','แสงไฟสลับ','แสงไฟตรง']);
+  { const p=meterPanel(-12,13,0,['Vrms มิเตอร์','Irms มิเตอร์']), q=meterPanel(12,13,0,['แสงไฟสลับ','แสงไฟตรง']); P.mp={scr:[...p.scr,...q.scr]}; }
   P.gGenA=makePSU(-33,6,null); P.gGenD=makePSU(33,6,null);
   P.gScope=new THREE.Group(); P.gScope.position.set(0,0,-26); scene.add(P.gScope); const sb=rbox(36,25,8,.8,M.anod); sb.position.y=19; P.gScope.add(sb); const nk=rbox(5,7,3,.3,M.anod); nk.position.y=3.5; P.gScope.add(nk); P.scope=makeScreen(P.gScope,32,21,0,19.4,4.03,840,552);
-  tube([P.gGenA.termR,V3(-22,.6,8),V3(-14,2,2),V3(-12,2.2,-1)],P.matR,.13); tube([P.gGenA.termB,V3(-24,.6,10),V3(-10,2,2),V3(-10,2.2,-1)],P.matB,.13); tube([P.gGenD.termR,V3(24,.6,8),V3(14,2,2),V3(12,2.2,-1)],P.matR,.13); tube([P.gGenD.termB,V3(26,.6,10),V3(10,2,2),V3(10,2.2,-1)],P.matB,.13);
+  /* วงจรไฟสลับ: เครื่องกำเนิด → แอมมิเตอร์ → หลอด → กลับ · โวลต์มิเตอร์คร่อม ● · วงจรไฟตรง: แหล่งจ่าย → หลอด → กลับ */
+  const cR=P.matR, cB=P.matB, cG=new THREE.MeshStandardMaterial({color:0x16a34a,roughness:.5}), F=15.9, Y=1.1; [[-18.2,0x17191e],[-15.2],[-8.8],[-5.8,0x17191e]].forEach(([x,c])=>wPost(x,Y,F,c));
+  tube([...wOut(P.gGenA.termR,20.5,-8.8),...wTo(-8.8,Y,F,20.5)],cR);
+  tube([...wFrom(-5.8,Y,F,20.5),V3(0,.45,20.5),V3(0,.45,6.5),V3(0,1.85,6.5),V3(0,1.85,3),V3(-9.6,1.85,3),V3(-9.6,3.1,3),V3(-9.6,3.1,-4)],cR);
+  tube([...wOut(P.gGenA.termB,13.5,-24),V3(-24,.45,3),V3(-24,1.85,3),V3(-12.4,1.85,3),V3(-12.4,3.1,3),V3(-12.4,3.1,-4)],cB);
+  tube([...wFrom(-18.2,Y,F,18.4),V3(-24,.45,18.4),V3(-24,.45,13.5)],cG); tube(wFrom(-15.2,Y,F,20.5),cG); wDot(-24,13.5); wDot(-15.2,20.5);
+  tube([...wOut(P.gGenD.termR,13,24.3),V3(24.3,.45,2),V3(24.3,1.85,2),V3(12.4,1.85,2),V3(12.4,3.1,2),V3(12.4,3.1,-4)],cR);
+  tube([...wOut(P.gGenD.termB,15.2,23),V3(23,.45,5.5),V3(23,1.85,5.5),V3(23,1.85,4),V3(9.6,1.85,4),V3(9.6,3.1,4),V3(9.6,3.1,-4)],cB);
   resize3D(); setView('iso'); runLoop(dt=>{ stepV(dt); }); }
 function stepV(dt){ tV+=dt; const v=vAt(tV), pi=v*v/Rl, pmax=14*14/10; fil+=(pi-fil)*(1-Math.exp(-dt/.08)); P.A.l.set(Math.sqrt(fil/pmax)*1.1); P.D.l.set(Math.sqrt(Pdc()/pmax)*1.1); tA+=((Pac()*3-(tA-T0))/CW)*dt; tD+=((Pdc()*3-(tD-T0))/CW)*dt; drawLbl(P.A.lb,'น้ำ '+tA.toFixed(1)+' °C'); drawLbl(P.D.lb,'น้ำ '+tD.toFixed(1)+' °C'); frame++; const k=[Vrms().toFixed(2),Irms().toFixed(3),Pac().toFixed(1),Pdc().toFixed(1)].join('|'); if(k!==lastK){ lastK=k; const u=P.mp.scr; drawReadout(u[0],Vrms().toFixed(2),'V',true); drawReadout(u[1],Irms().toFixed(3),'A',true); drawReadout(u[2],(Pac()*10).toFixed(1),'',true,'#fde047'); drawReadout(u[3],(Pdc()*10).toFixed(1),'',true,'#fde047'); drawReadout(P.gGenA.scr,fq+'',' Hz',true,'#7dd3fc'); drawReadout(P.gGenD.scr,Vd.toFixed(2),'V',true,'#7dd3fc'); P.gGenA.led.material.color.setHex(0x22c55e); P.gGenD.led.material.color.setHex(Vd>0?0x22c55e:0x7f1d1d); } if(frame%2===0) drawScope(); }
 function drawScope(){ const o=scopeGrid(P.scope,46), g=o.g, vd=[1,2,5].find(v=>v*3.6>=Vm)||5, win=2/fq, wL=[1,5,50].indexOf(fq); g.font='bold 24px "Share Tech Mono", monospace'; g.textAlign='left'; g.fillStyle='#4ade80'; g.fillText(`CH1 v ${vd} V/div`,o.ML,32); g.textAlign='right'; g.fillStyle='#86efac'; g.fillText(`${(win/10*1000).toFixed(0)} ms/div`,o.W-o.ML,32); if(mode==='auto'){ const pk=Vm*Vm/Rl, s=4*vd/pk*.9; scopeTrace(o,'#fb923c',u=>{ const v=vAt(u*win); return v*v/Rl*s-0; },vd); g.setLineDash([12,8]); g.strokeStyle='#e2e8f0'; g.lineWidth=2.5; const y=o.cy-Pac()*s/vd*o.gh/8; g.beginPath(); g.moveTo(o.ML,y); g.lineTo(o.ML+o.gw,y); g.stroke(); g.setLineDash([]); } scopeTrace(o,'#4ade80',u=>vAt(u*win),vd); P.scope.t.needsUpdate=true; }
-function setView(v){ curView=v; const VW={iso:[0,10,-2,.08,.3,106],scope:[0,19.4,-26,0,.04,38],meter:[0,4,13,0,.2,44]}; setCam(VW[v]); }
+function setView(v){ curView=v; const VW={iso:[0,8,0,.03,.5,106],scope:[0,19.4,-26,0,.04,38],meter:[0,4,13,0,.2,44]}; setCam(VW[v]); orbit.dist*=(v==='iso'&&camera?Math.max(1,Math.min(1.6,1.5/camera.aspect)):1); /* จอแคบ: ถอยกล้องให้เห็นครบวงจร */ }
 window.addEventListener('DOMContentLoaded',()=>{ renderPred(); init3D(); setWave('sin'); setFq(50); setRl(10); setVm(10); setVd(0); renderXBtns(); setMode('manual'); renderTable(); G={f1:0,water:0,wave:0}; $('predLog').textContent='ยังไม่ได้ทาย — เลือกคำตอบบนแถบด้านบน'; setInterval(()=>syncUI(),400); });
 
 </script>
@@ -465,7 +477,7 @@ window.addEventListener('DOMContentLoaded',()=>{ renderPred(); init3D(); setWave
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20261228-4"></script>
+<script src="../kp-auth.js?v=20270102-4"></script>
 
 <!-- KP Page Access Guard -->
 <script>
@@ -531,6 +543,6 @@ window.KP_TUTOR = { title:'ไฟสลับกับไฟตรงให้�
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20261228-4"></script>
+<script src="../_shared/kp-labmode.js?v=20270102-4"></script>
 </body>
 </html>

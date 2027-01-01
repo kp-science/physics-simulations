@@ -355,7 +355,8 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20261228-4"></script>
+<script src="../_shared/kp-real3d.js?v=20270102-4"></script>
+<script src="../_shared/kp-wire.js?v=20270102-4"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════
    KP Science — Lab 125 แรงบนลวดในสนามแม่เหล็ก
@@ -472,6 +473,10 @@ function letterSprite(t,bg){ const c=document.createElement('canvas'); c.width=c
 function protractorTex(){ const n=1024, c=document.createElement('canvas'); c.width=c.height=n; const g=c.getContext('2d'), r=n/2; g.fillStyle='#f4f1e6'; g.beginPath(); g.arc(r,r,r-2,0,7); g.fill(); g.translate(r,r); g.strokeStyle='#1f2937'; g.fillStyle='#1f2937'; g.textAlign='center'; g.textBaseline='middle'; for(let a=0;a<360;a+=5){ const t=a*Math.PI/180, big=a%15===0; g.lineWidth=big?4:2; g.beginPath(); g.moveTo((r-8)*Math.cos(t),(r-8)*Math.sin(t)); g.lineTo((r-(big?48:28))*Math.cos(t),(r-(big?48:28))*Math.sin(t)); g.stroke(); } g.font='bold 46px "Share Tech Mono", monospace'; [0,15,30,45,60,75,90].forEach(a=>{ const t=a*Math.PI/180; g.fillText(a,(r-92)*Math.cos(t),(r-92)*Math.sin(t)); }); g.strokeStyle='#2563eb'; g.lineWidth=7; g.beginPath(); g.moveTo(-r+60,0); g.lineTo(r-150,0); g.stroke(); g.fillStyle='#2563eb'; g.font='bold 40px "IBM Plex Sans Thai", sans-serif'; g.fillText('แนว B',-r*.46,-34); return new THREE.CanvasTexture(c); }
 function forceArrow(c){ const m=new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true}), g=new THREE.Group(), sh=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,1,10),m), hd=new THREE.Mesh(new THREE.ConeGeometry(.72,1.6,14),m); sh.renderOrder=hd.renderOrder=6; g.add(sh,hd); g.userData={sh,hd}; g.visible=false; scene.add(g); return g; }
 function aimArrow(g,x,y,z,dx,dy,dz,len){ g.position.set(x,y,z); _d.set(dx,dy,dz); g.quaternion.setFromUnitVectors(_up,_d); const u=g.userData, l=Math.max(.1,len-1.6); u.sh.scale.y=l; u.sh.position.y=l/2; u.hd.position.y=l+.8; }
+/* เดินสายแบบแผนภาพวงจร (kp-wire.js): wOut = ออกจากขั้วแล้วเลี้ยวไปตามช่อง z · wTo = เข้าขั้วจากพื้นช่อง z · hop = ยกสายข้ามเส้นอื่น */
+const wOut=(p,z,x,hop)=>hop?[p.clone(),V3(p.x,p.y,z),V3(p.x,.45,z),V3(x,.45,z)]:[p.clone(),V3(p.x,p.y,p.z+.9),V3(p.x,.45,p.z+.9),V3(p.x,.45,z),V3(x,.45,z)];
+const wTo=(x,y,zf,z,f)=>{ f=f||.45; return [V3(x,f,z),V3(x,f,zf+1),V3(x,y,zf+1),V3(x,y,zf)]; }, wFrom=(x,y,zf,z,f)=>wTo(x,y,zf,z,f).reverse();
+const wDot=(x,z,y)=>{ if(window.KPWire) KPWire.dot(scene,[x,y||.5,z]); }, wPost=(x,y,z,c,a)=>{ if(window.KPWire) KPWire.post(scene,[x,y,z],c,a); };
 function init3D(){
   const cv=$('glCanvas'); if(typeof THREE==='undefined'){ $('nothree').style.display='flex'; return; }
   try{ renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); }catch(e){ $('nothree').innerHTML='⚠️ อุปกรณ์/เบราว์เซอร์นี้ไม่รองรับ WebGL จึงแสดงภาพ 3D ไม่ได้'; $('nothree').style.display='flex'; return; }
@@ -536,11 +541,11 @@ function rebuildFlowPath(){ const pts=[]; const seg=(a,b)=>{ const n=Math.max(2,
   if(setup==='bal'){ const t=th*Math.PI/180, c=Math.cos(t), s=Math.sin(t), u=z=>[z*c,z*s]; const [ax,az]=u(-L/2),[bx,bz]=u(L/2), A=V3(ax,Y_PLATE,az), B=V3(ax,Y_WIRE,az), C=V3(bx,Y_WIRE,bz), D=V3(bx,Y_PLATE,bz); seg(A,B); seg(B,C); seg(C,D); pts.push(D); }
   else { const A=V3(0,0,-7.6), B=V3(0,-SW_H,-7.6), C=V3(0,-SW_H,7.6), D=V3(0,0,7.6); seg(A,B); seg(B,C); seg(C,D); pts.push(D); }
   P.flowPts=dir>0?pts:pts.reverse(); }
-function rebuildCables(){ (P.cables||[]).forEach(c=>{ scene.remove(c); c.geometry.dispose(); }); const tube=(pts,mat)=>{ const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),120,.17,8,false),mat); scene.add(m); return m; };
-  const route=(from,k)=>{ if(setup==='bal'){ const x=k*1.8, side=k*.75; return [from.clone(),V3(from.x,.45,from.z+3),V3(from.x-6,.45,from.z+3),V3(18+k*2,.45,-6),V3(6+side,.45,-22),V3(side,3,-19.8),V3(side,24,-19.8),V3(side,Y_HEAD+.9,-18),V3(x,Y_HEAD+.9,-11),V3(x,Y_HEAD+.5,-8.4),V3(x,Y_HEAD,-8)]; }
-    const z=k*11; return [from.clone(),V3(from.x,.45,from.z+3),V3(from.x-8,.45,from.z+3),V3(16,.45,z*.9+6),V3(-3,.45,z),V3(-6,.6,z),V3(-8.6,.8,z)]; };
-  /* k = +1: ปลายที่กระแสเข้า · เครื่องชั่ง: ขั้วซ้าย/ขวาบนแขน */
-  const inK=setup==='bal'?-1:-1, outK=-inK; P.cables=[tube(route(P.termR,dir>0?inK:outK),P.matR),tube(route(P.termB,dir>0?outK:inK),P.matB)]; rebuildFlowPath(); }
+function rebuildCables(){ (P.cables||[]).forEach(c=>{ scene.remove(c); c.geometry.dispose(); }); const tube=(pts,mat)=>{ const m=window.KPWire?KPWire.mesh(pts,mat,.22):new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),120,.17,8,false),mat); scene.add(m); return m; };
+  const route=(from,k,hop)=>{ const inn=k<0, z1=inn?25.6:28, x=inn?22.5:20.5, head=wOut(from,z1,x,hop); if(setup==='bal'){ const xe=k*1.8, side=k*.9, zb=inn?-24:-22; return [...head,V3(x,.45,zb),V3(side,.45,zb),V3(side,.45,-19.8),V3(side,Y_HEAD+1.2,-19.8),V3(side,Y_HEAD+1.2,-11),V3(xe,Y_HEAD+1.2,-11),V3(xe,Y_HEAD+1.2,-8),V3(xe,Y_HEAD,-8)]; }
+    const z=k*11; return [...head,V3(x,.45,z),V3(-8.6,.45,z),V3(-8.6,.8,z)]; };
+  /* k = −1 ช่องใน (ด้านหลัง) · +1 ช่องนอก (ด้านหน้า) · กลับทิศกระแส = สายไขว้กันที่หน้าแหล่งจ่าย */
+  const inK=setup==='bal'?-1:-1, outK=-inK; P.cables=[tube(route(P.termR,dir>0?inK:outK,dir<0),P.matR),tube(route(P.termB,dir>0?outK:inK),P.matB)]; rebuildFlowPath(); }
 function stepFlow(dt){ const show=on&&I>0&&P.flowPts.length>1; P.flow.visible=show; if(!show) return; const n=P.flowPts.length-1, cnt=14, tf=(p,o)=>{ if(setup==='bal') return o.copy(p); const sp=Math.sin(phi), cp=Math.cos(phi); return o.set(-p.y*sp,SW_PIVOT+p.y*cp,p.z); }; P.flowT=(P.flowT+dt*(.03+.05*I/5))%1; for(let i=0;i<cnt;i++){ const t=((i/cnt+P.flowT)%1)*n, k=Math.min(n-1,Math.floor(t)); tf(P.flowPts[k],_a); tf(P.flowPts[k+1],_b); _d.subVectors(_b,_a).normalize(); _q.setFromUnitVectors(_up,_d); _v.copy(_a).lerp(_b,t-k); _m.compose(_v,_q,_s); P.flow.setMatrixAt(i,_m); } P.flow.instanceMatrix.needsUpdate=true; }
 function drawPSU(){ const g=P.psuC.getContext('2d'); g.fillStyle='#061018'; g.fillRect(0,0,320,120); g.fillStyle=on?'#4ade80':'#334155'; g.font='bold 74px "Share Tech Mono", monospace'; g.textAlign='right'; g.fillText((on?I:0).toFixed(1),250,88); g.font='bold 42px "Share Tech Mono", monospace'; g.fillText('A',306,88); P.psuT.needsUpdate=true; P.led.material.color.setHex(on?0x22c55e:0x7f1d1d); }
 function drawLCD(){ const r=reading(), t=(r<0?'-':'')+Math.abs(r).toFixed(2); if(t===lcdTxt) return; lcdTxt=t; const g=P.lcdC.getContext('2d'); g.fillStyle='#9fb89a'; g.fillRect(0,0,640,180); g.fillStyle='#0f1d10'; g.font='bold 128px "Share Tech Mono", monospace'; g.textAlign='right'; g.textBaseline='middle'; g.fillText(t,540,96); g.font='bold 68px "Share Tech Mono", monospace'; g.fillText('g',612,104); P.lcdT.needsUpdate=true; }
@@ -551,7 +556,7 @@ function update3D(){ if(!scene) return; P.swing.rotation.z=phi;
   if(show){ const sg=Math.sign(f); if(setup==='bal'){ aimArrow(P.fw,0,Y_WIRE,0,0,sg,0,len); aimArrow(P.fr,-6.45,sg>0?15.7:6,0,0,-sg,0,len*.7+1); } else aimArrow(P.fw,SW_H*Math.sin(phi),SW_PIVOT-SW_H*Math.cos(phi),0,sg,0,0,len); }
   const t=orbit.target; camera.position.set(t.x+orbit.dist*Math.sin(orbit.az)*Math.cos(orbit.el),t.y+orbit.dist*Math.sin(orbit.el),t.z+orbit.dist*Math.cos(orbit.az)*Math.cos(orbit.el)); camera.lookAt(t); }
 function resize3D(){ if(!renderer) return; const b=$('canvasBox'), w=b.clientWidth||800,h=b.clientHeight||400; renderer.setSize(w,h,false); camera.aspect=w/h; camera.zoom=Math.max(.55,Math.min(1,camera.aspect/1.05)); camera.updateProjectionMatrix(); }
-function setView(v){ curView=v; const VW={bal:{iso:[8,13,4,.42,.34,94],zoom:[0,4,11,.08,.28,24],top:[0,20,0,0,1.5,46]},swing:{iso:[8,14,5,.55,.3,92],zoom:[0,12,0,.3,.14,36],top:[0,14,0,0,.05,76]}}; const q=VW[setup][v]; orbit.target.set(q[0],q[1],q[2]); orbit.az=q[3]; orbit.el=q[4]; orbit.dist=q[5]; }
+function setView(v){ curView=v; const VW={bal:{iso:[10,11,5,.3,.45,104],zoom:[0,4,11,.08,.28,24],top:[0,20,0,0,1.5,46]},swing:{iso:[9,12,6,.35,.45,100],zoom:[0,12,0,.3,.14,36],top:[0,14,0,0,.05,76]}}; const q=VW[setup][v]; orbit.target.set(q[0],q[1],q[2]); orbit.az=q[3]; orbit.el=q[4]; orbit.dist=q[5]; }
 function setupPointer(cv){ let dm=null,lx=0,ly=0;
   const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), hit=new THREE.Vector3(), plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
   const setN=(x,y)=>{ const r=cv.getBoundingClientRect(); ndc.set(((x-r.left)/r.width)*2-1,-((y-r.top)/r.height)*2+1); ray.setFromCamera(ndc,camera); };
@@ -608,7 +613,7 @@ window.addEventListener('DOMContentLoaded',()=>{ init3D(); setMag('A'); setL(4);
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20261228-4"></script>
+<script src="../kp-auth.js?v=20270102-4"></script>
 
 <!-- KP Page Access Guard -->
 <script>
@@ -680,6 +685,6 @@ window.KP_TUTOR = {
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20261228-4"></script>
+<script src="../_shared/kp-labmode.js?v=20270102-4"></script>
 </body>
 </html>

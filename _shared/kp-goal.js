@@ -32,6 +32,7 @@
   function fit(p){ var n = p.length; if (n < 2) return null; var x = avg(p.map(function(q){ return q[0]; })), y = avg(p.map(function(q){ return q[1]; })), a = 0, b = 0;
     p.forEach(function(q){ a += (q[0] - x) * (q[1] - y); b += (q[0] - x) * (q[0] - x); }); return b > 1e-12 ? { m: a / b, c: y - a / b * x } : null; }
   var no = function(){ return null; };
+  function lampP173(k){ return function(){ var r = findRow(k); return r && okP(r) ? r.P : null; }; }   /* Lab 173: P ที่ผู้เรียนคำนวณถูกแล้วในแถวนั้น */
   /* กล่องผลรวมที่ข้อความถูกเขียนทับ → จำคำตอบที่ถูกไว้ */
   function sticky(re, id, k){ var v = null, o; return function(){ var n = k(); if (n !== o) { o = n; v = null; } if (n !== null && re.test($id('mysResult').textContent)) v = $id(id).value; return v; }; }
   var kpExp = 0;
@@ -361,6 +362,7 @@
     'vpl06-114': { q: 'ของเหลว X คืออะไร?', how: 'ให้ความร้อนด้วยไฟฟ้า P = VI วัดอุณหภูมิที่เพิ่ม แล้วหาความร้อนจำเพาะ c', get: [['R ฮีตเตอร์', 'Ω', an('ans-r')], ['c ของ X', 'J/(kg·K)', an('ans-c')], ['ของเหลว X', '', an('ans-mat')]] },
     'vpl06-115': { q: 'ตัวต้านทานปริศนา X มีความต้านทานเท่าไร?', how: 'ปรับบริดจ์จนแกลแวนอมิเตอร์ชี้ศูนย์ แล้วใช้อัตราส่วนของความต้านทาน', get: [['R ของ X', 'Ω', an('ans-r')]] },
     'vpl06-165': { q: 'ต่อแบตเตอรี่ 2 ก้อนอนุกรมกัน ได้ ε และ r เท่าไร?', how: 'วัด V กับ I หลายค่า จุดตัดแกนของกราฟคือ ε และความชันคือ −r', get: [['ε รวม', 'V', ck('e')], ['r รวม', 'Ω', ck('r')]] },
+    'vpl06-173': { q: 'หลอด 10 Ω กับ 20 Ω ต่อด้วยกัน หลอดไหนสว่างกว่า?', how: 'วัด ΔV กับ I ของแต่ละหลอด คำนวณ P = IΔV แล้วเทียบกับความสว่างที่เห็น', get: [['อนุกรม P ของ A', 'W', lampP173('s|20|A'), 2], ['อนุกรม P ของ B', 'W', lampP173('s|20|B'), 2], ['ขนาน P ของ A', 'W', lampP173('p|20|A'), 2], ['ขนาน P ของ B', 'W', lampP173('p|20|B'), 2]] },
 
     /* ═══ VPL07 แม่เหล็กไฟฟ้า ═══ */
     'vpl07-123': { q: 'รอบแม่เหล็ก มีจุดที่สนามหักล้างกันจนเป็นศูนย์หรือไม่?', how: 'เลื่อนเข็มทิศดูทิศของสนาม แล้วหาจุดที่เข็มไม่ชี้ทิศแน่นอน', get: [['สนามที่จุดล่าสุด', 'µT', function(){ return lst(rows, function(r){ return r.b; }); }, 1]] },

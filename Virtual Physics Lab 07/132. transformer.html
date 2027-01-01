@@ -337,7 +337,8 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20261228-4"></script>
+<script src="../_shared/kp-real3d.js?v=20270102-4"></script>
+<script src="../_shared/kp-wire.js?v=20270102-4"></script>
 <script>
 /* ── ตัวช่วยกลาง ── */
 const $ = id => document.getElementById(id);
@@ -378,7 +379,7 @@ const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 function letterSprite(t,bg){ const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d'); g.fillStyle=bg; g.beginPath(); g.arc(64,64,58,0,7); g.fill(); g.fillStyle='#fff'; g.font='bold 84px "IBM Plex Sans Thai", sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,64,68); const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false})); s.scale.set(2.2,2.2,1); s.renderOrder=5; s.userData.kpLabel=false; return s; }
 function forceArrow(c){ const m=new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true}), g=new THREE.Group(), sh=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,1,10),m), hd=new THREE.Mesh(new THREE.ConeGeometry(.72,1.6,14),m); sh.renderOrder=hd.renderOrder=6; g.add(sh,hd); g.userData={sh,hd}; g.visible=false; scene.add(g); return g; }
 function aimArrow(g,x,y,z,dx,dy,dz,len){ g.position.set(x,y,z); _d.set(dx,dy,dz).normalize(); g.quaternion.setFromUnitVectors(_up,_d); const u=g.userData, l=Math.max(.1,len-1.6); u.sh.scale.y=l; u.sh.position.y=l/2; u.hd.position.y=l+.8; }
-function tube(pts,mat,r){ const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(40,pts.length*10),r||.17,8,false),mat); scene.add(m); return m; }
+function tube(pts,mat,r){ if(window.KPWire){ const k=KPWire.mesh(pts,mat,Math.max(r||.17,.2)); scene.add(k); return k; } const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(40,pts.length*10),r||.17,8,false),mat); scene.add(m); return m; }
 function base3D(){ const cv=$('glCanvas'); if(typeof THREE==='undefined'){ $('nothree').style.display='flex'; return false; }
   try{ renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); }catch(e){ $('nothree').innerHTML='⚠️ อุปกรณ์/เบราว์เซอร์นี้ไม่รองรับ WebGL จึงแสดงภาพ 3D ไม่ได้'; $('nothree').style.display='flex'; return false; }
   renderer.setPixelRatio(Math.min(devicePixelRatio,2)); scene=new THREE.Scene(); camera=new THREE.PerspectiveCamera(38,1,1,900);
@@ -478,6 +479,10 @@ function stepSim(dt){ tSim+=dt; const c=coreParams(), Lp=Np*Np*c.L, rp=RW*Np, M=
 /* ═══════════ อุปกรณ์ 3D ═══════════ */
 function lamTex(solid){ const c=document.createElement('canvas'); c.width=128; c.height=128; const g=c.getContext('2d'); g.fillStyle=solid?'#6b7280':'#4b5563'; g.fillRect(0,0,128,128); if(!solid) for(let y=0;y<128;y+=6){ g.fillStyle='#9ca3af'; g.fillRect(0,y,128,3); g.fillStyle='#1f2937'; g.fillRect(0,y+4,128,1); } const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t; }
 function meterBox(x,z,a,b){ const M=okm(), g=new THREE.Group(); g.position.set(x,0,z); scene.add(g); const mb=rbox(18,7.5,6,.5,M.anod); mb.position.y=3.75; g.add(mb); const A=makeScreen(g,7.8,3.6,-4.3,3.9,3.03), B=makeScreen(g,7.8,3.6,4.3,3.9,3.03); [[a,-4.3],[b,4.3]].forEach(([t,xx])=>{ const m=textPlate(t,5.6,1.05,'#e2e8f0'); m.position.set(xx,6.6,3.03); g.add(m); }); return {g,A,B}; }
+/* เดินสายแบบแผนภาพวงจร (kp-wire.js): wOut = ออกจากขั้วแล้วเลี้ยวไปตามช่อง z · wTo = เข้าขั้วจากพื้นช่อง z · hop = ยกสายข้ามเส้นอื่น */
+const wOut=(p,z,x,hop)=>hop?[p.clone(),V3(p.x,p.y,z),V3(p.x,.45,z),V3(x,.45,z)]:[p.clone(),V3(p.x,p.y,p.z+.9),V3(p.x,.45,p.z+.9),V3(p.x,.45,z),V3(x,.45,z)];
+const wTo=(x,y,zf,z,f)=>{ f=f||.45; return [V3(x,f,z),V3(x,f,zf+1),V3(x,y,zf+1),V3(x,y,zf)]; }, wFrom=(x,y,zf,z,f)=>wTo(x,y,zf,z,f).reverse();
+const wDot=(x,z,y)=>{ if(window.KPWire) KPWire.dot(scene,[x,y||.5,z]); }, wPost=(x,y,z,c,a)=>{ if(window.KPWire) KPWire.post(scene,[x,y,z],c,a); };
 function init3D(){ if(!base3D()) return; const M=okm(); const base=rbox(44,1.5,20,.4,P.wood); base.position.set(0,.75,0); scene.add(base);
   P.lamM=new THREE.MeshStandardMaterial({map:lamTex(false),metalness:.6,roughness:.45}); P.solM=new THREE.MeshStandardMaterial({map:lamTex(true),metalness:.75,roughness:.4}); P.gCore=new THREE.Group(); scene.add(P.gCore);
   P.coreParts=[]; const add=(w,h,d,x,y,par)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),P.lamM); m.position.set(x,y,0); par.add(m); P.coreParts.push(m); return m; }; add(24,3,6,0,3.2,P.gCore); add(3,12,6,-XL,10.7,P.gCore); add(3,12,6,XL,10.7,P.gCore);
@@ -486,10 +491,20 @@ function init3D(){ if(!base3D()) return; const M=okm(); const base=rbox(44,1.5,2
   const wr=(x)=>{ const tx=wrapTex(), mt=new THREE.MeshStandardMaterial({map:tx,metalness:.55,roughness:.38}), m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,8.6,36,1,true),mt); m.position.set(x,10.7,0); scene.add(m); [-1,1].forEach(a=>{ const fl=new THREE.Mesh(new THREE.RingGeometry(2.3,5.2,36).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({color:0x1f2937,side:THREE.DoubleSide})); fl.position.set(x,10.7+a*4.4,0); scene.add(fl); }); return {m,tx}; }; P.cP=wr(-XL); P.cS=wr(XL);
   P.nP=lblSpr(); P.nS=lblSpr(); P.nP.s.position.set(-XL,17,6.5); P.nS.s.position.set(XL,17,6.5); scene.add(P.nP.s,P.nS.s);
   P.thermo=lblSpr(); P.thermo.s.position.set(0,7.5,3.6); scene.add(P.thermo.s);
-  P.psu=makePSU(-36,9,null); P.m1=meterBox(-13,16,'Vp','Ip'); P.m2=meterBox(13,16,'Vs','Is'); P.galvo=makeGalvo(37,9,-.45); faceGalvo(P.galvo,10,'Vs');
+  P.psu=makePSU(-36,9,null); P.m1=meterBox(-13,16,'Vp','Ip'); { const q=meterBox(13,16,'Is','Vs'); P.m2={g:q.g,A:q.B,B:q.A}; } P.galvo=makeGalvo(32,-11,0); faceGalvo(P.galvo,10,'Vs');
   P.gScope=new THREE.Group(); P.gScope.position.set(-25,0,-16); P.gScope.rotation.y=.35; scene.add(P.gScope); const sb=rbox(24,18,7,.7,M.anod); sb.position.y=9; P.gScope.add(sb); P.scope=makeScreen(P.gScope,21,14,0,9.4,3.53,840,560);
-  P.gBulb=new THREE.Group(); P.gBulb.position.set(25,0,-12); scene.add(P.gBulb); const bb=rbox(12,1.4,8,.3,P.wood); bb.position.y=.7; P.gBulb.add(bb); const sock=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.1,1.6,20),M.alu); sock.position.set(-2,2.2,0); P.gBulb.add(sock); P.bulbM=new THREE.MeshStandardMaterial({color:0xfff7e0,emissive:0xffc14d,emissiveIntensity:0,transparent:true,opacity:.75,roughness:.15}); const blb=new THREE.Mesh(new THREE.SphereGeometry(1.9,24,18),P.bulbM); blb.position.set(-2,4.6,0); P.gBulb.add(blb); const rb=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,4,16).rotateZ(Math.PI/2),enamel(0xd6c7a1,.5,.2)); rb.position.set(3,2.4,0); P.gBulb.add(rb); P.glow=glowSprite(); P.glow.position.set(-2,4.6,0); P.gBulb.add(P.glow);
-  const cR=P.matR, cB=P.matB; tube([P.psu.termR,V3(-28,.6,15),V3(-20,.5,18.5),V3(-16,1,19)],cR,.13); tube([V3(-10,1,19),V3(-14,.5,12),V3(-XL-3,1.8,7),V3(-XL-3,6,5)],cR,.13); tube([P.psu.termB,V3(-26,.6,13),V3(-20,1.8,8),V3(-XL+3,6,5)],cB,.13); tube([V3(10,1,19),V3(12,.5,12),V3(XL-3,1.8,8),V3(XL-3,6,5)],cR,.13); tube([V3(16,1,19),V3(24,.5,8),V3(24,.8,-8)],cR,.13); tube([V3(XL+3,6,5),V3(XL+6,1.8,5),V3(27,.5,0),V3(28,.8,-8)],cB,.13); tube([P.galvo.termR,V3(30,.5,8),V3(21,.5,12),V3(17,1,19)],cR,.11); tube([P.galvo.termB,V3(31,.5,3),V3(XL+6,1.8,4),V3(XL+3,6,4)],cB,.11);
+  P.gBulb=new THREE.Group(); P.gBulb.position.set(32,0,6); scene.add(P.gBulb); const bb=rbox(12,1.4,8,.3,P.wood); bb.position.y=.7; P.gBulb.add(bb); const sock=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.1,1.6,20),M.alu); sock.position.set(-2,2.2,0); P.gBulb.add(sock); P.bulbM=new THREE.MeshStandardMaterial({color:0xfff7e0,emissive:0xffc14d,emissiveIntensity:0,transparent:true,opacity:.75,roughness:.15}); const blb=new THREE.Mesh(new THREE.SphereGeometry(1.9,24,18),P.bulbM); blb.position.set(-2,4.6,0); P.gBulb.add(blb); const rb=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,4,16).rotateZ(Math.PI/2),enamel(0xd6c7a1,.5,.2)); rb.position.set(3,2.4,0); P.gBulb.add(rb); P.glow=glowSprite(); P.glow.position.set(-2,4.6,0); P.gBulb.add(P.glow);
+  /* วงจรปฐมภูมิ: แหล่งจ่าย → แอมมิเตอร์ → ขดลวด → กลับ · โวลต์มิเตอร์คร่อม ● · ทุติยภูมิเป็นภาพสะท้อน: ขดลวด → แอมมิเตอร์ → โหลด → กลับ */
+  const cR=P.matR, cB=P.matB, cG=new THREE.MeshStandardMaterial({color:0x16a34a,roughness:.5}), F=19.4, Y=1.1, Lz=23; [[-18.8,0x17191e],[-15.8],[-10.2],[-7.2,0x17191e],[7.2],[10.2,0x17191e],[15.8],[18.8,0x17191e]].forEach(([x,c])=>wPost(x,Y,F,c));
+  tube([...wOut(P.psu.termR,Lz,-10.2),...wTo(-10.2,Y,F,Lz)],cR);
+  tube([...wFrom(-7.2,Y,F,Lz),V3(-1.6,.45,Lz),V3(-1.6,.45,11.5),V3(-1.6,1.85,11.5),V3(-1.6,1.85,8),V3(-XL+3,1.85,8),V3(-XL+3,6,8),V3(-XL+3,6,5)],cR);
+  tube([...wOut(P.psu.termB,16,-24.5),V3(-24.5,.45,8),V3(-24.5,1.85,8),V3(-XL-3,1.85,8),V3(-XL-3,6,8),V3(-XL-3,6,5)],cB);
+  tube([...wFrom(-18.8,Y,F,21),V3(-24.5,.45,21),V3(-24.5,.45,16)],cG); tube(wFrom(-15.8,Y,F,Lz),cG); wDot(-24.5,16); wDot(-15.8,Lz);
+  tube([V3(XL-3,6,5),V3(XL-3,6,8),V3(XL-3,1.85,8),V3(1.6,1.85,8),V3(1.6,1.85,11.5),V3(1.6,.45,11.5),V3(1.6,.45,Lz),...wTo(7.2,Y,F,Lz)],cR);
+  tube([...wFrom(10.2,Y,F,Lz),V3(39.5,.45,Lz),V3(39.5,.45,-4),V3(P.galvo.termR.x,.45,-4),V3(P.galvo.termR.x,1.2,-4),P.galvo.termR],cR);
+  tube([V3(XL+3,6,5),V3(XL+3,6,8),V3(XL+3,1.85,8),V3(24.3,1.85,8),V3(24.3,.45,8),V3(24.3,.45,-4),V3(P.galvo.termB.x,.45,-4),V3(P.galvo.termB.x,1.2,-4),P.galvo.termB],cB);
+  tube([V3(39.5,.45,6),V3(39.5,1.9,6),V3(36.6,1.9,6)],cR); tube([V3(24.3,.45,6),V3(24.3,1.9,6),V3(29,1.9,6)],cB); wDot(39.5,6); wDot(24.3,6);
+  tube([...wFrom(18.8,Y,F,21),V3(24.3,.45,21),V3(24.3,.45,8)],cG); tube(wFrom(15.8,Y,F,Lz),cG); wDot(24.3,10); wDot(15.8,Lz);
   P.flux=new THREE.InstancedMesh(new THREE.ConeGeometry(.55,1.4,10),new THREE.MeshBasicMaterial({color:0x60a5fa,depthTest:false,transparent:true}),20); P.flux.renderOrder=6; P.flux.frustumCulled=false; scene.add(P.flux);
   paintCore(); paintCoils(); P.yoke.position.y=YT0+gap;
   setupPointer($('glCanvas'),{ pick:ray=>core!=='air'&&ray.intersectObject(P.hitY,false).length?'yoke':null, drag:(k,ray)=>{ const h=new THREE.Vector3(); _d.copy(camera.position); _d.y=0; _d.normalize(); if(!ray.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(_d,V3(0,0,0)),h)) return; if(P.dragY===undefined) P.dragY=h.y-gap; setGap(Math.round(Math.max(0,Math.min(3,h.y-P.dragY))*10)/10); }, end:()=>{ P.dragY=undefined; } });
@@ -509,7 +524,7 @@ function drawScope(){ const S=P.scope, c=S.c, g=c.getContext('2d'), W=c.width, H
   if(src==='ac'){ const s=sol, mx=Math.sqrt(2)*Math.max(s.Vp,s.Vs,.5); vD=[.5,1,2,5,10,20,50,100].find(v=>v*3.6>=mx)||200; lbl=`${vD} V/div · 5 ms/div`; const win=.05; g.textAlign='left'; if(on){ trace('#4ade80',u=>Math.SQRT2*s.Vp*Math.sin(W50*u*win)); trace('#facc15',u=>Math.SQRT2*s.Vs*Math.sin(W50*u*win+s.phS)); } }
   else { const mx=Math.max(Vset,2); vD=[.5,1,2,5,10,20,50].find(v=>v*3.6>=mx*Math.max(1,Math.max(...dcS.map(Math.abs),.1)/mx))||100; lbl=`${vD} V/div · ไฟตรง 8 s`; if(dcT.length>1){ const t1=dcT[dcT.length-1], px=t=>ML+gw-(t1-t)/8*gw; g.strokeStyle='#facc15'; g.lineWidth=3.5; g.beginPath(); dcT.forEach((t,i)=>{ const x=px(t), y=cy-Math.max(-4.1,Math.min(4.1,dcS[i]/vD))*gh/8; i?g.lineTo(x,y):g.moveTo(x,y); }); g.stroke(); } }
   g.font='bold 25px "Share Tech Mono", monospace'; g.textAlign='left'; g.fillStyle='#4ade80'; g.fillText('CH1 Vp',ML,32); g.fillStyle='#facc15'; g.fillText('CH2 Vs',ML+130,32); g.fillStyle='#86efac'; g.textAlign='right'; g.fillText(lbl,W-ML,32); S.t.needsUpdate=true; }
-function setView(v){ curView=v; const VW={iso:[0,8,0,.12,.42,104],meter:[0,4.2,16,0,.2,36],scope:[-25,9.4,-16,.35,.05,27]}; setCam(VW[v]); }
+function setView(v){ curView=v; const VW={iso:[0,5,4,.03,.66,104],meter:[0,4.2,16,0,.2,36],scope:[-25,9.4,-16,.35,.05,27]}; setCam(VW[v]); }
 window.addEventListener('DOMContentLoaded',()=>{ renderBars(); init3D(); setCore('lam'); setNp(400); setNs(200); setLoad(0); setVset(12); setGap(0); renderXBtns(); setMode('manual'); renderTable(); G.core={lam:1}; G.gapMoved=0; $('predLog').textContent='ยังไม่ได้ทาย — เลือกคำตอบบนแถบด้านบน'; setInterval(()=>syncUI(),400); });
 
 </script>
@@ -548,7 +563,7 @@ window.addEventListener('DOMContentLoaded',()=>{ renderBars(); init3D(); setCore
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20261228-4"></script>
+<script src="../kp-auth.js?v=20270102-4"></script>
 
 <!-- KP Page Access Guard -->
 <script>
@@ -619,6 +634,6 @@ window.KP_TUTOR = {
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20261228-4"></script>
+<script src="../_shared/kp-labmode.js?v=20270102-4"></script>
 </body>
 </html>
