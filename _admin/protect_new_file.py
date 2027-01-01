@@ -178,7 +178,7 @@ def get_root_path(filepath):
 
 def get_topbar_html(root_path):
     return f'''<!-- KP Topbar -->
-<nav class="kp-topbar">
+<nav class="kp-topbar"><script src="{root_path}_shared/kp-nav.js"></script>
   <a href="{root_path}index.html" class="tb-logo"><div class="tb-logo-mark">KP</div><div class="tb-logo-text"><span class="tb-kp">KP</span><span class="tb-sc">Science</span></div></a>
   <div class="tb-links"><a href="{root_path}index.html#demos">Demo</a><a href="{root_path}index.html#collections">Collections</a><a href="{root_path}library.html">Library</a><a href="{root_path}index.html#about">\u0e40\u0e01\u0e35\u0e48\u0e22\u0e27\u0e01\u0e31\u0e1a</a><a href="{root_path}index.html#contact">\u0e15\u0e34\u0e14\u0e15\u0e48\u0e2d</a></div>
   <a href="{root_path}index.html#demos" class="tb-cta">\U0001f3ac \u0e43\u0e0a\u0e49\u0e07\u0e32\u0e19\u0e1f\u0e23\u0e35</a>
