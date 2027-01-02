@@ -178,7 +178,7 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <body data-access="vlab:vpl07:lab-126">
 <!-- KP Topbar -->
-<nav class="kp-topbar"><script src="../_shared/kp-nav.js?v=20270102-6"></script>
+<nav class="kp-topbar"><script src="../_shared/kp-nav.js?v=20270102-8"></script>
   <a href="../index.html" class="tb-logo"><div class="tb-logo-mark">KP</div><div class="tb-logo-text"><span class="tb-kp">KP</span><span class="tb-sc">Science</span></div></a>
   <div class="tb-links"><a href="../index.html#demos">Demo</a><a href="../index.html#collections">Collections</a><a href="../library.html">Library</a><a href="../index.html#about">เกี่ยวกับ</a><a href="../index.html#contact">ติดต่อ</a></div>
   <a href="../index.html#demos" class="tb-cta">🎬 ใช้งานฟรี</a>
@@ -349,8 +349,8 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20270102-6"></script>
-<script src="../_shared/kp-wire.js?v=20270102-6"></script>
+<script src="../_shared/kp-real3d.js?v=20270102-8"></script>
+<script src="../_shared/kp-wire.js?v=20270102-8"></script>
 <script>
 /* ── ตัวช่วยกลาง ── */
 const $ = id => document.getElementById(id);
@@ -475,7 +475,10 @@ function exportCSV(){ const csv='﻿I1_A,I2_A,L_cm,d_cm,dm_g,F_mN\n'+rows.map(r=
 const XDEF={I:{lab:'I₁ (A)',btn:'F กับ I₁',val:r=>r.I1,same:(r,l)=>r.I2===l.I2&&r.L===l.L&&r.d===l.d,sl:'μ₀I₂L/2πd',u:'mN/A'},D:{lab:'1/d (1/cm)',btn:'F กับ 1/d',val:r=>1/r.d,same:(r,l)=>r.I1===l.I1&&r.I2===l.I2&&r.L===l.L,sl:'μ₀I₁I₂L/2π',u:'mN·cm'},X:{lab:'I₁I₂L/d (10³ A²)',btn:'F กับ I₁I₂L/d',val:r=>r.I1*r.I2*r.L/r.d/1000,same:()=>true,sl:'μ₀/2π',u:'mN/10³A²'}};
 function renderXBtns(){ $('xBtns').innerHTML=Object.keys(XDEF).map(k=>`<button class="${k===xMode?'active':''}" onclick="setXMode('${k}')">${XDEF[k].btn}</button>`).join(''); }
 function setXMode(k){ xMode=k; renderXBtns(); drawGraph(); }
-function drawGraph(){ const X=XDEF[xMode], done=rows.filter(r=>r.dm!==null), last=done[done.length-1], pts=last?done.filter(r=>X.same(r,last)).map(r=>[X.val(r),Fmeas(r)]):[]; const fit=plotXY($('graphCanvas'),pts,{xl:X.lab,yl:'F (mN)',origin:true,xMin:1,yMin:1}); if(!$('graphNote')) return; $('graphNote').innerHTML=fit?`ความชัน = ${X.sl} ≈ <b style="color:var(--accent3)">${fmt(fit.m,3)}</b> ${X.u} (เส้นผ่านจุดกำเนิด · ${pts.length} จุด)`:(xMode==='X'?'กราฟนี้ใช้ทุกแถวที่บันทึก':'บันทึกอย่างน้อย 3 ค่า โดยเปลี่ยนค่าเดียว กราฟใช้เฉพาะแถวที่ค่าอื่นเหมือนแถวล่าสุด'); }
+/* เลือกชุดแถวที่ใช้วาดกราฟ: ชุดเดียวกับแถวล่าสุด · ถ้าชุดนั้นยังมีจุดเดียว ใช้ชุดที่มีจุดมากที่สุด (เท่ากัน = ชุดหลังสุด) */
+let pickTxt='';
+function pickRef(done,same,x){ const n=l=>new Set(done.filter(r=>same(r,l)).map(r=>(+x(r)).toPrecision(6))).size, last=done[done.length-1]; pickTxt=''; if(!last||n(last)>1) return last; let b=last, k=1; done.forEach(l=>{ const c=n(l); if(c>1&&c>=k){ b=l; k=c; } }); if(b!==last) pickTxt=' จากชุดที่บันทึกไว้มากที่สุด'; return b; }
+function drawGraph(){ const X=XDEF[xMode], done=rows.filter(r=>r.dm!==null), last=pickRef(done,X.same,X.val), pts=last?done.filter(r=>X.same(r,last)).map(r=>[X.val(r),Fmeas(r)]):[]; const fit=plotXY($('graphCanvas'),pts,{xl:X.lab,yl:'F (mN)',origin:true,xMin:1,yMin:1}); if(!$('graphNote')) return; $('graphNote').innerHTML=fit?`ความชัน = ${X.sl} ≈ <b style="color:var(--accent3)">${fmt(fit.m,3)}</b> ${X.u} (เส้นผ่านจุดกำเนิด · ${pts.length} จุด${pickTxt})`:(xMode==='X'?'กราฟนี้ใช้ทุกแถวที่บันทึก':'บันทึกอย่างน้อย 3 ค่า โดยเปลี่ยนค่าเดียว กราฟใช้แถวที่ค่าอื่นเท่ากัน'); }
 function checkMu(){ const v=parseFloat($('muInput').value), n=rows.filter(r=>r.dm!==null).length, o=$('muResult'); if(n<3){ o.innerHTML='<span style="color:var(--err)">บันทึกให้ครบอย่างน้อย 3 แถวก่อน</span>'; return; } if(isNaN(v)||v<=0){ o.innerHTML='<span style="color:var(--err)">พิมพ์ค่า μ₀ ในหน่วย ×10⁻⁶ T·m/A</span>'; return; } const T=MU0*1e6, e=Math.abs(v-T)/T*100; o.innerHTML=e<=10?`<b style="color:var(--accent3)">✓ ถูกต้อง</b> — ค่าจริง ${fmt(T,3)} × 10⁻⁶ T·m/A · ต่างกัน ${fmt(e,1)}%`:`<b style="color:var(--err)">✗ ยังต่างเกิน 10%</b> — ตรวจการแปลงหน่วย mN และ 10³ A² แล้วลองใหม่`; }
 
 /* ═══════════ อุปกรณ์ 3D ═══════════ */
@@ -571,7 +574,7 @@ window.addEventListener('DOMContentLoaded',()=>{ init3D(); setI(1,20); setI(2,20
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20270102-6"></script>
+<script src="../kp-auth.js?v=20270102-8"></script>
 
 <!-- KP Page Access Guard -->
 <script>
@@ -643,6 +646,6 @@ window.KP_TUTOR = {
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20270102-6"></script>
+<script src="../_shared/kp-labmode.js?v=20270102-8"></script>
 </body>
 </html>

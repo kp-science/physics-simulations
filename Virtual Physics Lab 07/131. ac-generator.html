@@ -178,7 +178,7 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <body data-access="vlab:vpl07:lab-131">
 <!-- KP Topbar -->
-<nav class="kp-topbar"><script src="../_shared/kp-nav.js?v=20270102-6"></script>
+<nav class="kp-topbar"><script src="../_shared/kp-nav.js?v=20270102-8"></script>
   <a href="../index.html" class="tb-logo"><div class="tb-logo-mark">KP</div><div class="tb-logo-text"><span class="tb-kp">KP</span><span class="tb-sc">Science</span></div></a>
   <div class="tb-links"><a href="../index.html#demos">Demo</a><a href="../index.html#collections">Collections</a><a href="../library.html">Library</a><a href="../index.html#about">เกี่ยวกับ</a><a href="../index.html#contact">ติดต่อ</a></div>
   <a href="../index.html#demos" class="tb-cta">🎬 ใช้งานฟรี</a>
@@ -338,8 +338,8 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20270102-6"></script>
-<script src="../_shared/kp-wire.js?v=20270102-6"></script>
+<script src="../_shared/kp-real3d.js?v=20270102-8"></script>
+<script src="../_shared/kp-wire.js?v=20270102-8"></script>
 <script>
 /* ── ตัวช่วยกลาง ── */
 const $ = id => document.getElementById(id);
@@ -467,7 +467,10 @@ const SAME=(r,l)=>!r.load&&!l.load;
 const XDEF={W:{btn:'ε กับ ω',xl:'ω (rad/s)',x:wRow,same:(r,l)=>SAME(r,l)&&r.N===l.N&&r.B===l.B&&r.A===l.A,u:'V·s/rad = N A B'},N:{btn:'ε กับ N',xl:'N (รอบ)',x:r=>r.N,same:(r,l)=>SAME(r,l)&&r.rpm===l.rpm&&r.B===l.B&&r.A===l.A,u:'V ต่อรอบ'},A:{btn:'ε กับ A',xl:'A (cm²)',x:r=>r.A,same:(r,l)=>SAME(r,l)&&r.rpm===l.rpm&&r.B===l.B&&r.N===l.N,u:'V ต่อ cm²'}};
 function renderXBtns(){ $('xBtns').innerHTML=Object.keys(XDEF).map(k=>`<button class="${k===xMode?'active':''}" onclick="setXMode('${k}')">${XDEF[k].btn}</button>`).join(''); }
 function setXMode(k){ xMode=k; renderXBtns(); drawGraph(); }
-function drawGraph(){ const X=XDEF[xMode], done=rows.filter(r=>r.pk!==null&&r.T!==null&&!r.load), last=done[done.length-1], pts=last?done.filter(r=>X.same(r,last)).map(r=>[X.x(r),r.pk]):[], fit=plotXY($('graphCanvas'),pts,{xl:X.xl,yl:'ε สูงสุด (V)',xMin:.1,yMin:.1,origin:true}); if($('graphNote')) $('graphNote').innerHTML=fit?`ความชัน ≈ <b style="color:var(--accent3)">${fmt(fit.m,xMode==='W'?4:3)}</b> ${X.u} (${pts.length} จุด)`:'กราฟใช้เฉพาะแถวที่ไม่ต่อหลอดไฟ และค่าอื่นเหมือนแถวล่าสุด'; }
+/* เลือกชุดแถวที่ใช้วาดกราฟ: ชุดเดียวกับแถวล่าสุด · ถ้าชุดนั้นยังมีจุดเดียว ใช้ชุดที่มีจุดมากที่สุด (เท่ากัน = ชุดหลังสุด) */
+let pickTxt='';
+function pickRef(done,same,x){ const n=l=>new Set(done.filter(r=>same(r,l)).map(r=>(+x(r)).toPrecision(6))).size, last=done[done.length-1]; pickTxt=''; if(!last||n(last)>1) return last; let b=last, k=1; done.forEach(l=>{ const c=n(l); if(c>1&&c>=k){ b=l; k=c; } }); if(b!==last) pickTxt=' จากชุดที่บันทึกไว้มากที่สุด'; return b; }
+function drawGraph(){ const X=XDEF[xMode], done=rows.filter(r=>r.pk!==null&&r.T!==null&&!r.load), last=pickRef(done,X.same,X.x), pts=last?done.filter(r=>X.same(r,last)).map(r=>[X.x(r),r.pk]):[], fit=plotXY($('graphCanvas'),pts,{xl:X.xl,yl:'ε สูงสุด (V)',xMin:.1,yMin:.1,origin:true}); if($('graphNote')) $('graphNote').innerHTML=fit?`ความชัน ≈ <b style="color:var(--accent3)">${fmt(fit.m,xMode==='W'?4:3)}</b> ${X.u} (${pts.length} จุด${pickTxt})`:'กราฟใช้เฉพาะแถวที่ไม่ต่อหลอดไฟ และค่าอื่นเท่ากัน'; }
 function checkB(){ const v=parseFloat($('bInput').value), o=$('bResult'); if(isNaN(v)||v<=0){ o.innerHTML='<span style="color:var(--err)">พิมพ์ค่า B เป็นเทสลา</span>'; return; } const e=Math.abs(v-Bv)/Bv*100; if(e>10){ bOK=false; o.innerHTML='<b style="color:var(--err)">✗ ยังต่างเกิน 10%</b> — ใช้ B = ความชัน / (N A) โดย A เป็นตารางเมตร และเลือกแม่เหล็กตัวเดียวกับที่วัด'; updateGuide(); return; } bOK=true; o.innerHTML=`<b style="color:var(--accent3)">✓ ถูกต้อง</b> — ค่าจริง ${fmt(Bv,2)} T · ต่างกัน ${fmt(e,1)}%`; updateGuide(); }
 
 /* ── ฟิสิกส์ ── */
@@ -581,7 +584,7 @@ window.addEventListener('DOMContentLoaded',()=>{ renderBars(); init3D(); setComm
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20270102-6"></script>
+<script src="../kp-auth.js?v=20270102-8"></script>
 
 <!-- KP Page Access Guard -->
 <script>
@@ -652,6 +655,6 @@ window.KP_TUTOR = {
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20270102-6"></script>
+<script src="../_shared/kp-labmode.js?v=20270102-8"></script>
 </body>
 </html>

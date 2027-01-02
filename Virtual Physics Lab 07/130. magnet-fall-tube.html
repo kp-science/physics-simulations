@@ -178,7 +178,7 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <body data-access="vlab:vpl07:lab-130">
 <!-- KP Topbar -->
-<nav class="kp-topbar"><script src="../_shared/kp-nav.js?v=20270102-6"></script>
+<nav class="kp-topbar"><script src="../_shared/kp-nav.js?v=20270102-8"></script>
   <a href="../index.html" class="tb-logo"><div class="tb-logo-mark">KP</div><div class="tb-logo-text"><span class="tb-kp">KP</span><span class="tb-sc">Science</span></div></a>
   <div class="tb-links"><a href="../index.html#demos">Demo</a><a href="../index.html#collections">Collections</a><a href="../library.html">Library</a><a href="../index.html#about">เกี่ยวกับ</a><a href="../index.html#contact">ติดต่อ</a></div>
   <a href="../index.html#demos" class="tb-cta">🎬 ใช้งานฟรี</a>
@@ -337,7 +337,7 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20270102-6"></script>
+<script src="../_shared/kp-real3d.js?v=20270102-8"></script>
 <script>
 /* ── ตัวช่วยกลาง ── */
 const $ = id => document.getElementById(id);
@@ -470,7 +470,10 @@ function exportCSV(){ const csv='﻿tube,object,magnets,add_g,wall_mm,ds_cm,dt_s
 const XDEF={M:{btn:'v กับ Mg',xl:'Mg (mN)',yl:'v (cm/s)',x:r=>r.M*GR*1000,same:(r,l)=>r.tube===l.tube&&r.count===l.count&&r.wall===l.wall&&r.slug===l.slug,u:'cm/s ต่อ mN'},S:{btn:'v กับ 1/σ',xl:'1/σ (×10⁻⁷ m/S)',yl:'v (cm/s)',x:r=>1e7/r.sig,same:(r,l)=>r.addG===l.addG&&r.count===l.count&&r.wall===l.wall&&r.slug===l.slug&&r.sig>0&&r.slot===1,u:'cm/s ต่อหน่วย'},T:{btn:'v กับ 1/t',xl:'1/t (1/mm)',yl:'v (cm/s)',x:r=>1/r.wall,same:(r,l)=>r.tube===l.tube&&r.addG===l.addG&&r.count===l.count&&r.slug===l.slug,u:'cm/s·mm'}};
 function renderXBtns(){ $('xBtns').innerHTML=Object.keys(XDEF).map(k=>`<button class="${k===xMode?'active':''}" onclick="setXMode('${k}')">${XDEF[k].btn}</button>`).join(''); }
 function setXMode(k){ xMode=k; renderXBtns(); drawGraph(); }
-function drawGraph(){ const X=XDEF[xMode], done=rows.filter(r=>r.dt!==null&&r.slug==='mag'&&r.sig>0), last=done[done.length-1], sel=last?done.filter(r=>X.same(r,last)):[], pts=[]; sel.forEach(r=>{ const x=X.x(r), o=pts.find(p=>Math.abs(p[0]-x)<1e-6); if(o) o[1]=(o[1]+vRow(r))/2; else pts.push([x,vRow(r)]); }); const fit=plotXY($('graphCanvas'),pts,{xl:X.xl,yl:X.yl,xMin:.1,yMin:1,origin:true}); if($('graphNote')) $('graphNote').innerHTML=fit?`ความชัน ≈ <b style="color:var(--accent3)">${fmt(fit.m,xMode==='M'?3:2)}</b> ${X.u} (${pts.length} จุด)`+(xMode==='M'?` · k = 1/ความชัน ≈ <b style="color:var(--accent3)">${fmt(.1/fit.m,2)}</b> N·s/m`:''):'กราฟใช้เฉพาะแถวที่ค่าอื่นเหมือนแถวล่าสุด (ไม่รวมท่อพลาสติก)'; }
+/* เลือกชุดแถวที่ใช้วาดกราฟ: ชุดเดียวกับแถวล่าสุด · ถ้าชุดนั้นยังมีจุดเดียว ใช้ชุดที่มีจุดมากที่สุด (เท่ากัน = ชุดหลังสุด) */
+let pickTxt='';
+function pickRef(done,same,x){ const n=l=>new Set(done.filter(r=>same(r,l)).map(r=>(+x(r)).toPrecision(6))).size, last=done[done.length-1]; pickTxt=''; if(!last||n(last)>1) return last; let b=last, k=1; done.forEach(l=>{ const c=n(l); if(c>1&&c>=k){ b=l; k=c; } }); if(b!==last) pickTxt=' จากชุดที่บันทึกไว้มากที่สุด'; return b; }
+function drawGraph(){ const X=XDEF[xMode], done=rows.filter(r=>r.dt!==null&&r.slug==='mag'&&r.sig>0), last=pickRef(done,X.same,X.x), sel=last?done.filter(r=>X.same(r,last)):[], pts=[]; sel.forEach(r=>{ const x=X.x(r), o=pts.find(p=>Math.abs(p[0]-x)<1e-6); if(o) o[1]=(o[1]+vRow(r))/2; else pts.push([x,vRow(r)]); }); const fit=plotXY($('graphCanvas'),pts,{xl:X.xl,yl:X.yl,xMin:.1,yMin:1,origin:true}); if($('graphNote')) $('graphNote').innerHTML=fit?`ความชัน ≈ <b style="color:var(--accent3)">${fmt(fit.m,xMode==='M'?3:2)}</b> ${X.u} (${pts.length} จุด${pickTxt})`+(xMode==='M'?` · k = 1/ความชัน ≈ <b style="color:var(--accent3)">${fmt(.1/fit.m,2)}</b> N·s/m`:''):'กราฟใช้แถวที่ค่าอื่นเท่ากัน บันทึกอย่างน้อย 2 ค่าโดยเปลี่ยนค่าเดียว (ไม่รวมท่อพลาสติก)'; }
 function checkK(){ const v=parseFloat($('kInput').value), o=$('kResult'), t=curT(), T=kOf(t); if(isNaN(v)||v<=0){ o.innerHTML='<span style="color:var(--err)">พิมพ์ค่า k เป็น N·s/m</span>'; return; } if(T===0){ kOK=false; o.innerHTML='<b style="color:var(--err)">ไม่มีกระแสวน</b> — สิ่งที่เลือกไม่มี k ลองท่อโลหะกับแม่เหล็ก'; return; } const e=Math.abs(v-T)/T*100; if(e>10){ kOK=false; o.innerHTML='<b style="color:var(--err)">✗ ยังต่างเกิน 10%</b> — ใช้ M เป็นกิโลกรัม v เป็น m/s และวัดท่อที่เลือกอยู่'; updateGuide(); return; } kOK=true; o.innerHTML=`<b style="color:var(--accent3)">✓ ถูกต้อง</b> — ${t.name} ค่าจริง ${fmt(T,2)} N·s/m · ต่างกัน ${fmt(e,1)}%`+(t.slot<1?' · ท่อผ่าใช้ตัวคูณ 0.3':' · ตรงกับสูตร 45μ₀²m²σt/(1024a⁴)'); updateGuide(); }
 
 /* ── ฟิสิกส์ ── */
@@ -552,7 +555,7 @@ window.addEventListener('DOMContentLoaded',()=>{ renderPredBtns(); init3D(); set
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20270102-6"></script>
+<script src="../kp-auth.js?v=20270102-8"></script>
 
 <!-- KP Page Access Guard -->
 <script>
@@ -623,6 +626,6 @@ window.KP_TUTOR = {
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20270102-6"></script>
+<script src="../_shared/kp-labmode.js?v=20270102-8"></script>
 </body>
 </html>

@@ -177,7 +177,7 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <body data-access="vlab:vpl07:lab-124">
 <!-- KP Topbar -->
-<nav class="kp-topbar"><script src="../_shared/kp-nav.js?v=20270102-6"></script>
+<nav class="kp-topbar"><script src="../_shared/kp-nav.js?v=20270102-8"></script>
   <a href="../index.html" class="tb-logo"><div class="tb-logo-mark">KP</div><div class="tb-logo-text"><span class="tb-kp">KP</span><span class="tb-sc">Science</span></div></a>
   <div class="tb-links"><a href="../index.html#demos">Demo</a><a href="../index.html#collections">Collections</a><a href="../library.html">Library</a><a href="../index.html#about">เกี่ยวกับ</a><a href="../index.html#contact">ติดต่อ</a></div>
   <a href="../index.html#demos" class="tb-cta">🎬 ใช้งานฟรี</a>
@@ -359,8 +359,8 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20270102-6"></script>
-<script src="../_shared/kp-wire.js?v=20270102-6"></script>
+<script src="../_shared/kp-real3d.js?v=20270102-8"></script>
+<script src="../_shared/kp-wire.js?v=20270102-8"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════
    KP Science — Lab 124 สนามแม่เหล็กรอบลวดและโซเลนอยด์
@@ -463,14 +463,17 @@ function exportCSV(){ const csv='﻿setup,I_A,d_cm,N,theta_deg,B_uT,B_theory_uT\
 const XDEF={I:{lab:'I (A)',btn:'B กับ I',val:r=>r.I,same:(r,l)=>Math.abs(r.d-l.d)<.5&&r.N===l.N},invd:{lab:'1/d (1/cm)',btn:'B กับ 1/d',val:r=>1/r.d,same:(r,l)=>r.I===l.I},N:{lab:'N (รอบ)',btn:'B กับ N',val:r=>r.N,same:(r,l)=>r.I===l.I&&Math.abs(r.d-l.d)<.5}};
 function renderXBtns(){ const ks=setup==='coil'?['I','N']:['I','invd']; $('xBtns').innerHTML=ks.map(k=>`<button class="${k===xMode?'active':''}" onclick="setXMode('${k}')">${XDEF[k].btn}</button>`).join(''); }
 function setXMode(k){ xMode=k; renderXBtns(); drawGraph(); }
+/* เลือกชุดแถวที่ใช้วาดกราฟ: ชุดเดียวกับแถวล่าสุด · ถ้าชุดนั้นยังมีจุดเดียว ใช้ชุดที่มีจุดมากที่สุด (เท่ากัน = ชุดหลังสุด) */
+let pickTxt='';
+function pickRef(done,same,x){ const n=l=>new Set(done.filter(r=>same(r,l)).map(r=>(+x(r)).toPrecision(6))).size, last=done[done.length-1]; pickTxt=''; if(!last||n(last)>1) return last; let b=last, k=1; done.forEach(l=>{ const c=n(l); if(c>1&&c>=k){ b=l; k=c; } }); if(b!==last) pickTxt=' จากชุดที่บันทึกไว้มากที่สุด'; return b; }
 function drawGraph(){ const cv=$('graphCanvas'); if(!cv||!cv.clientWidth) return; const dpr=Math.min(devicePixelRatio||1,2), W=cv.clientWidth, H=cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr; const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
-  const X=XDEF[xMode], done=rows.filter(r=>r.setup===setup&&bMeas(r)!==null), last=done[done.length-1], pts=last?done.filter(r=>X.same(r,last)).map(r=>[X.val(r),bMeas(r)]):[];
+  const X=XDEF[xMode], done=rows.filter(r=>r.setup===setup&&bMeas(r)!==null), last=pickRef(done,X.same,X.val), pts=last?done.filter(r=>X.same(r,last)).map(r=>[X.val(r),bMeas(r)]):[];
   const L=46,R=10,T=10,B=34, xm=Math.max(...pts.map(p=>p[0]),setup==='coil'&&xMode==='N'?400:xMode==='I'?ILIM[setup][0]:.5)*1.08||1, ym=Math.max(...pts.map(p=>p[1]),20)*1.15, px=x=>L+x/xm*(W-L-R), py=y=>H-B-y/ym*(H-T-B);
   g.strokeStyle='#1e3a5f'; g.fillStyle='#94a3b8'; g.font='11px "Share Tech Mono", monospace'; g.textAlign='center'; g.lineWidth=1;
   for(let i=0;i<=4;i++){ const xv=xm*i/4, yv=ym*i/4; g.beginPath(); g.moveTo(px(xv),T); g.lineTo(px(xv),H-B); g.moveTo(L,py(yv)); g.lineTo(W-R,py(yv)); g.stroke(); g.fillText(xv<1?xv.toFixed(2):xv.toFixed(xv<20?1:0),px(xv),H-B+14); g.textAlign='right'; g.fillText(yv.toFixed(0),L-5,py(yv)+4); g.textAlign='center'; }
   g.font='11px "IBM Plex Sans Thai", sans-serif'; g.fillText(X.lab,(L+W-R)/2,H-5); g.save(); g.translate(11,(T+H-B)/2); g.rotate(-Math.PI/2); g.fillText('B (μT)',0,0); g.restore();
-  let note='บันทึกอย่างน้อย 3 ค่า โดยเปลี่ยนค่าเดียว กราฟใช้เฉพาะแถวที่ค่าอื่นเหมือนแถวล่าสุด';
-  if(pts.length>=2){ const sxy=pts.reduce((s,p)=>s+p[0]*p[1],0), sxx=pts.reduce((s,p)=>s+p[0]*p[0],0), m=sxy/sxx; g.strokeStyle='#fb923c'; g.lineWidth=2; g.beginPath(); g.moveTo(px(0),py(0)); g.lineTo(px(xm),py(m*xm)); g.stroke(); note=`ความชัน ≈ <b style="color:var(--accent3)">${fmt(m,m<1?3:1)}</b> (เส้นผ่านจุดกำเนิด · ${pts.length} จุด)`; }
+  let note='บันทึกอย่างน้อย 3 ค่า โดยเปลี่ยนค่าเดียว กราฟใช้แถวที่ค่าอื่นเท่ากัน';
+  if(pts.length>=2){ const sxy=pts.reduce((s,p)=>s+p[0]*p[1],0), sxx=pts.reduce((s,p)=>s+p[0]*p[0],0), m=sxy/sxx; g.strokeStyle='#fb923c'; g.lineWidth=2; g.beginPath(); g.moveTo(px(0),py(0)); g.lineTo(px(xm),py(m*xm)); g.stroke(); note=`ความชัน ≈ <b style="color:var(--accent3)">${fmt(m,m<1?3:1)}</b> (เส้นผ่านจุดกำเนิด · ${pts.length} จุด${pickTxt})`; }
   g.fillStyle='#34d399'; pts.forEach(p=>{ g.beginPath(); g.arc(px(p[0]),py(p[1]),4,0,Math.PI*2); g.fill(); }); $('graphNote').innerHTML=note; }
 
 /* ═══════════ 3D ═══════════ */
@@ -666,7 +669,7 @@ window.addEventListener('DOMContentLoaded',()=>{ init3D(); setSetup('wire'); set
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20270102-6"></script>
+<script src="../kp-auth.js?v=20270102-8"></script>
 
 <!-- KP Page Access Guard -->
 <script>
@@ -737,6 +740,6 @@ window.KP_TUTOR = {
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20270102-6"></script>
+<script src="../_shared/kp-labmode.js?v=20270102-8"></script>
 </body>
 </html>

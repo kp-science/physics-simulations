@@ -178,7 +178,7 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <body data-access="vlab:vpl08:lab-146">
 <!-- KP Topbar -->
-<nav class="kp-topbar"><script src="../_shared/kp-nav.js?v=20270102-6"></script>
+<nav class="kp-topbar"><script src="../_shared/kp-nav.js?v=20270102-8"></script>
   <a href="../index.html" class="tb-logo"><div class="tb-logo-mark">KP</div><div class="tb-logo-text"><span class="tb-kp">KP</span><span class="tb-sc">Science</span></div></a>
   <div class="tb-links"><a href="../index.html#demos">Demo</a><a href="../index.html#collections">Collections</a><a href="../library.html">Library</a><a href="../index.html#about">เกี่ยวกับ</a><a href="../index.html#contact">ติดต่อ</a></div>
   <a href="../index.html#demos" class="tb-cta">🎬 ใช้งานฟรี</a>
@@ -285,7 +285,7 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20270102-6"></script>
+<script src="../_shared/kp-real3d.js?v=20270102-8"></script>
 <script>
 /* ── ตัวช่วยกลาง ── */
 const $ = id => document.getElementById(id);
@@ -441,7 +441,10 @@ function hintState(){ if(warnActive()) return ['warn',warnMsg]; if(mode==='auto'
   if(!G.g_he&&!G.g_co2) return ['info','⑥ เปลี่ยนชนิดแก๊สที่จำนวนโมลเท่าเดิม ผลเปลี่ยนไหม'];
   return ['ok','✓ ครบแล้ว · อธิบายว่าเหตุใดแก๊สจริงไปไม่ถึง −273 °C แต่กราฟยังชี้ไปที่นั่น']; }
 function recordRow(){ if(!steady()) return warn('รอให้อ่างและแก๊สถึงอุณหภูมิที่ตั้งก่อน'); const isV=part==='V'; addRow({part:isV?'ความดันคงตัว':'ปริมาตรคงตัว',n:mys?'?':nMol.toFixed(4),g:gas==='air'?'อากาศ':gas==='he'?'ฮีเลียม':'CO₂'},{T:+Tg.toFixed(1),Y:+(isV?Vcalc():Pcalc()).toFixed(1)}); resolvePred(); }
-function drawGraph(){ const isV=xMode==='V', tag=isV?'ความดันคงตัว':'ปริมาตรคงตัว', dn=doneRows().filter(r=>r.part===tag), l=dn[dn.length-1], pts=l?dn.filter(r=>r.n===l.n).map(r=>[r.T,r.Y]):[], fit=linFit(pts); const yMax=pts.length?Math.max(...pts.map(p=>p[1]))*1.15:(isV?60:40); plotAny($('graphCanvas'),{xl:'T (°C)',yl:isV?'V (mL)':'P (kPa)',xr:[-300,120],yr:[0,yMax],dots:pts,line:fit}); if($('graphNote')) $('graphNote').innerHTML=fit&&fit.m?`เส้นตัดแกน T ที่ <b style="color:var(--accent3)">${fmt(-fit.c/fit.m,0)}</b> °C`:'บันทึกอย่างน้อย 2 จุด'; }
+let pickTxt='';
+/* ชุดเดียวกับแถวล่าสุด ถ้าชุดนั้นมีจุดเดียว ใช้ชุดที่มีจุดมากที่สุด */
+function pickRef(done,same,x){ const n=l=>new Set(done.filter(r=>same(r,l)).map(r=>(+x(r)).toPrecision(6))).size, last=done[done.length-1]; pickTxt=''; if(!last||n(last)>1) return last; let b=last, k=1; done.forEach(l=>{ const c=n(l); if(c>1&&c>=k){ b=l; k=c; } }); if(b!==last) pickTxt=' จากชุดที่บันทึกไว้มากที่สุด'; return b; }
+function drawGraph(){ const isV=xMode==='V', tag=isV?'ความดันคงตัว':'ปริมาตรคงตัว', dn=doneRows().filter(r=>r.part===tag), l=pickRef(dn,(r,l)=>r.n===l.n,r=>r.T), pts=l?dn.filter(r=>r.n===l.n).map(r=>[r.T,r.Y]):[], fit=linFit(pts); const yMax=pts.length?Math.max(...pts.map(p=>p[1]))*1.15:(isV?60:40); plotAny($('graphCanvas'),{xl:'T (°C)',yl:isV?'V (mL)':'P (kPa)',xr:[-300,120],yr:[0,yMax],dots:pts,line:fit}); if($('graphNote')) $('graphNote').innerHTML=fit&&fit.m?`เส้นตัดแกน T ที่ <b style="color:var(--accent3)">${fmt(-fit.c/fit.m,0)}</b> °C · n = ${l.n} mol${pickTxt}`:'บันทึกอย่างน้อย 2 จุด'; }
 function gauge(){ const M=okm(), g=new THREE.Group(); const b=new THREE.Mesh(new THREE.CylinderGeometry(4.2,4.2,1.4,36).rotateX(Math.PI/2),M.anod); g.add(b); const S=makeScreen(g,7.2,7.2,0,0,.72,512,512); const c=S.c.getContext('2d'); c.fillStyle='#f8fafc'; c.beginPath(); c.arc(256,256,250,0,7); c.fill(); c.strokeStyle='#111827'; c.fillStyle='#111827'; c.textAlign='center'; c.font='bold 40px "Share Tech Mono", monospace'; for(let k=0;k<=200;k+=2){ const a=(-225+k/200*270)*Math.PI/180, big=k%20===0; c.lineWidth=big?5:1.6; c.beginPath(); c.moveTo(256+235*Math.cos(a),256+235*Math.sin(a)); c.lineTo(256+(big?200:218)*Math.cos(a),256+(big?200:218)*Math.sin(a)); c.stroke(); if(big) c.fillText(String(k),256+165*Math.cos(a),256+165*Math.sin(a)+14); } c.font='bold 32px "IBM Plex Sans Thai", sans-serif'; c.fillText('kPa',256,370); S.t.needsUpdate=true; const nd=new THREE.Mesh(new THREE.BoxGeometry(.12,3.2,.05),new THREE.MeshBasicMaterial({color:0xdc2626})); nd.position.y=1.6; const pv=new THREE.Group(); pv.position.z=.82; pv.add(nd); g.add(pv); return {g,set(k){ pv.rotation.z=-(-135+k/200*270)*Math.PI/180; }}; }
 function init3D(){ if(!base3D()) return; const M=okm(), Mg=MG(); P.nMys=.0008+Math.round(Math.random()*12)*.0001; P.pl=rbox(30,2,24,.5,M.anod); P.pl.position.set(0,1,0); scene.add(P.pl); P.scr=makeScreen(P.pl,7,1.6,8,0,12.02); P.gl=glowSpr(26,'rgba(255,110,40,.4)'); P.gl.position.set(0,3,0); scene.add(P.gl); const tank=new THREE.Mesh(new THREE.CylinderGeometry(11,11,16,36,1,true),Mg.glass); tank.position.set(0,10,0); scene.add(tank); P.wat=new THREE.Mesh(new THREE.CylinderGeometry(10.8,10.8,14,36),Mg.water); P.wat.position.set(0,9,0); scene.add(P.wat); P.ice=new THREE.Group(); scene.add(P.ice); for(let i=0;i<14;i++){ const c=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),Mg.ice); c.position.set((Math.random()-.5)*15,14+Math.random()*1.4,(Math.random()-.5)*15); c.rotation.set(Math.random(),Math.random(),0); P.ice.add(c); } P.thm=glassThermo({h:26}); P.thm.g.position.set(7,5,4); scene.add(P.thm.g); makeStand(-18,-4,36);
   P.synG=new THREE.Group(); scene.add(P.synG); const R=2.4, H=30, b=new THREE.Mesh(new THREE.CylinderGeometry(R,R,H,24,1,true),Mg.glass); b.position.set(-3,20,0); P.synG.add(b); const bt=new THREE.Mesh(new THREE.CircleGeometry(R,24).rotateX(Math.PI/2),Mg.glass); bt.position.set(-3,5,0); P.synG.add(bt); P.synAir=new THREE.Mesh(new THREE.CylinderGeometry(R-.1,R-.1,1,20),new THREE.MeshBasicMaterial({color:0xfbbf24,transparent:true,opacity:.28,depthWrite:false})); P.synAir.position.x=-3; P.synG.add(P.synAir); P.pist=new THREE.Mesh(new THREE.CylinderGeometry(R-.05,R-.05,1,24),M.black); P.pist.position.x=-3; P.synG.add(P.pist); const c=document.createElement('canvas'); c.width=128; c.height=2048; const x=c.getContext('2d'); x.fillStyle='rgba(248,250,252,.92)'; x.fillRect(0,0,128,2048); x.fillStyle=x.strokeStyle='#111827'; x.font='bold 42px "Share Tech Mono", monospace'; for(let v=0;v<=100;v++){ const y=2048-v/100*2048, big=v%10===0, m5=v%5===0; x.lineWidth=big?5:m5?3:1.4; x.beginPath(); x.moveTo(0,y); x.lineTo(big?56:m5?40:22,y); x.stroke(); if(big&&v) x.fillText(String(v),60,y+15); } const pl=new THREE.Mesh(new THREE.PlaneGeometry(1.8,H),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),toneMapped:false})); pl.position.set(-3,20,R+.04); P.synG.add(pl);
@@ -490,7 +493,7 @@ window.addEventListener('DOMContentLoaded',()=>{ XTABS=[['V','V กับ T'],['
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20270102-6"></script>
+<script src="../kp-auth.js?v=20270102-8"></script>
 
 <!-- KP Page Access Guard -->
 <script>
@@ -557,6 +560,6 @@ window.KP_TUTOR = { title:'ปริมาตรแก๊สกับอุณ�
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20270102-6"></script>
+<script src="../_shared/kp-labmode.js?v=20270102-8"></script>
 </body>
 </html>

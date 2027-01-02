@@ -178,7 +178,7 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <body data-access="vlab:vpl08:lab-142">
 <!-- KP Topbar -->
-<nav class="kp-topbar"><script src="../_shared/kp-nav.js?v=20270102-6"></script>
+<nav class="kp-topbar"><script src="../_shared/kp-nav.js?v=20270102-8"></script>
   <a href="../index.html" class="tb-logo"><div class="tb-logo-mark">KP</div><div class="tb-logo-text"><span class="tb-kp">KP</span><span class="tb-sc">Science</span></div></a>
   <div class="tb-links"><a href="../index.html#demos">Demo</a><a href="../index.html#collections">Collections</a><a href="../library.html">Library</a><a href="../index.html#about">เกี่ยวกับ</a><a href="../index.html#contact">ติดต่อ</a></div>
   <a href="../index.html#demos" class="tb-cta">🎬 ใช้งานฟรี</a>
@@ -285,7 +285,7 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20270102-6"></script>
+<script src="../_shared/kp-real3d.js?v=20270102-8"></script>
 <script>
 /* ── ตัวช่วยกลาง ── */
 const $ = id => document.getElementById(id);
@@ -439,7 +439,10 @@ function hintState(){ if(warnActive()) return ['warn',warnMsg]; if(mode==='auto'
   if(!G.noLid) return ['info','⑤ ลองเปิดฝาถ้วย ดูว่าค่า c ที่ได้เปลี่ยนไปทางใด'];
   return ['ok','✓ ครบแล้ว · อธิบายว่าเหตุใดน้ำจึงเหมาะใช้เป็นสารหล่อเย็น']; }
 function recordRow(){ if(!settled()) return warn('ยังไม่ถึงอุณหภูมิสุดท้าย'); const dW=Tw-Tc0, dM=100-Tw, c=mw/1000*cW*dW/(mm*dM); addRow({met:METALS[metal].t,m:(mm*1000).toFixed(0),lid:lid?'มี':'ไม่มี'},{mw:mw,Tc:Tc0,Tf:+Tw.toFixed(1),c:Math.round(c)}); const r=TB.rows[TB.rows.length-1]; r.kind=metal; resolvePred(); newTrial(); syncUI(); }
-function drawGraph(){ const dn=doneRows(), l=dn[dn.length-1], pts=l?dn.filter(r=>r.met===l.met).map(r=>[+r.m/1000*(100-r.Tf),r.mw/1000*cW*(r.Tf-r.Tc)]):[], fit=pts.length>=2?{m:pts.reduce((s,p)=>s+p[0]*p[1],0)/pts.reduce((s,p)=>s+p[0]*p[0],0),c:0}:null, xm=pts.length?Math.max(...pts.map(p=>p[0]))*1.2:10, ym=pts.length?Math.max(...pts.map(p=>p[1]))*1.2:5000; plotAny($('graphCanvas'),{xl:'m ΔT ของโลหะ (kg·K)',yl:'ความร้อนที่น้ำรับ (J)',xr:[0,xm],yr:[0,ym],dots:pts,line:fit}); if($('graphNote')) $('graphNote').innerHTML=fit?`ความชัน = c ≈ <b style="color:var(--accent3)">${fmt(fit.m,0)}</b> J/(kg·K) ของ ${l.met} (${pts.length} จุด)`:'กราฟใช้แถวของโลหะเดียวกับแถวล่าสุด'; }
+let pickTxt='';
+/* ชุดเดียวกับแถวล่าสุด ถ้าชุดนั้นมีจุดเดียว ใช้ชุดที่มีจุดมากที่สุด */
+function pickRef(done,same,x){ const n=l=>new Set(done.filter(r=>same(r,l)).map(r=>(+x(r)).toPrecision(6))).size, last=done[done.length-1]; pickTxt=''; if(!last||n(last)>1) return last; let b=last, k=1; done.forEach(l=>{ const c=n(l); if(c>1&&c>=k){ b=l; k=c; } }); if(b!==last) pickTxt=' จากชุดที่บันทึกไว้มากที่สุด'; return b; }
+function drawGraph(){ const dn=doneRows(), l=pickRef(dn,(r,l)=>r.met===l.met,r=>+r.m*(100-r.Tf)), pts=l?dn.filter(r=>r.met===l.met).map(r=>[+r.m/1000*(100-r.Tf),r.mw/1000*cW*(r.Tf-r.Tc)]):[], fit=pts.length>=2?{m:pts.reduce((s,p)=>s+p[0]*p[1],0)/pts.reduce((s,p)=>s+p[0]*p[0],0),c:0}:null, xm=pts.length?Math.max(...pts.map(p=>p[0]))*1.2:10, ym=pts.length?Math.max(...pts.map(p=>p[1]))*1.2:5000; plotAny($('graphCanvas'),{xl:'m ΔT ของโลหะ (kg·K)',yl:'ความร้อนที่น้ำรับ (J)',xr:[0,xm],yr:[0,ym],dots:pts,line:fit}); if($('graphNote')) $('graphNote').innerHTML=fit?`ความชัน = c ≈ <b style="color:var(--accent3)">${fmt(fit.m,0)}</b> J/(kg·K) ของ ${l.met} (${pts.length} จุด${pickTxt})`:'กราฟใช้แถวของโลหะเดียวกับแถวล่าสุด'; }
 function init3D(){ if(!base3D()) return; P.boil=boilBeaker(-26,0,{r:5.4,h:12}); P.bal=makeBalance(10,0); P.cup=foamCup(P.bal.g,P.bal.topY); P.block=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,3.3,24),new THREE.MeshStandardMaterial({color:METALS.br.c?METALS.br.col:0xd4af37,metalness:.75,roughness:.35})); scene.add(P.block); const hook=new THREE.Mesh(new THREE.TorusGeometry(.5,.08,8,16),okm().chrome); hook.position.y=2; P.block.add(hook); P.thm=glassThermo({h:26}); P.thm.g.position.set(11.3,3.2,0); scene.add(P.thm.g); P.thb=glassThermo({h:26}); P.thb.g.position.set(-22.8,9,0); scene.add(P.thb.g); makeStand(19,0,30); const arm=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,9,8).rotateZ(Math.PI/2),okm().chrome); arm.position.set(13.6,27,-2); scene.add(arm); P.lb=lblSpr(11); P.lb.s.position.set(10,31,3); scene.add(P.lb.s); P.lbh=lblSpr(11); P.lbh.s.position.set(-26,29,3); scene.add(P.lbh.s);
   P.pos=V3(-26,12,0); resize3D(); setView('iso'); runLoop(stepV);
   setupPointer($('glCanvas'),{pick(ray){ return !inCup&&hitSphere(ray,P.block.position.x,P.block.position.y,0,4.5)?'m':null; },drag(n,ray){ const q=planeZ(ray,0); dragM=true; mPos=V3(Math.max(-34,Math.min(16,q.x)),Math.max(5,Math.min(30,q.y)),0); },end(){ dragM=false; if(Math.abs(mPos.x-10)<8) dropMetal(); else mPos=null; }}); }
@@ -488,7 +491,7 @@ window.addEventListener('DOMContentLoaded',()=>{ XTABS=[['q','ความร้
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20270102-6"></script>
+<script src="../kp-auth.js?v=20270102-8"></script>
 
 <!-- KP Page Access Guard -->
 <script>
@@ -555,6 +558,6 @@ window.KP_TUTOR = { title:'หาความร้อนจำเพาะจ�
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20270102-6"></script>
+<script src="../_shared/kp-labmode.js?v=20270102-8"></script>
 </body>
 </html>

@@ -178,7 +178,7 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <body data-access="vlab:vpl07:lab-139">
 <!-- KP Topbar -->
-<nav class="kp-topbar"><script src="../_shared/kp-nav.js?v=20270102-6"></script>
+<nav class="kp-topbar"><script src="../_shared/kp-nav.js?v=20270102-8"></script>
   <a href="../index.html" class="tb-logo"><div class="tb-logo-mark">KP</div><div class="tb-logo-text"><span class="tb-kp">KP</span><span class="tb-sc">Science</span></div></a>
   <div class="tb-links"><a href="../index.html#demos">Demo</a><a href="../index.html#collections">Collections</a><a href="../library.html">Library</a><a href="../index.html#about">เกี่ยวกับ</a><a href="../index.html#contact">ติดต่อ</a></div>
   <a href="../index.html#demos" class="tb-cta">🎬 ใช้งานฟรี</a>
@@ -290,8 +290,8 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20270102-6"></script>
-<script src="../_shared/kp-wire.js?v=20270102-6"></script>
+<script src="../_shared/kp-real3d.js?v=20270102-8"></script>
+<script src="../_shared/kp-wire.js?v=20270102-8"></script>
 <script>
 /* ── ตัวช่วยกลาง ── */
 const $ = id => document.getElementById(id);
@@ -431,7 +431,10 @@ function exportCSV(){ downloadCSV('Lab139_transformer_losses.csv','Np,Ns,V,f,loa
 const XDEF={C:{btn:'Pin กับ V² (ไม่มีโหลด)',f:r=>r.load===0,x:r=>r.V*r.V,y:r=>r.pin,xl:'V² (V²)',yl:'Pin (W)',o:true,u:'W/V²'},S:{btn:'Pin กับ Is² (ลัดวงจร)',f:r=>r.load<0,x:r=>r.is*r.is,y:r=>r.pin,xl:'Is² (A²)',yl:'Pin (W)',o:true,u:'Ω'},L:{btn:'ลอส กับ Is² (มีโหลด)',f:r=>r.load>0,x:r=>r.is*r.is,y:r=>r.pin-r.pout,xl:'Is² (A²)',yl:'Ploss (W)',o:false,u:'Ω'}};
 function renderXBtns(){ $('xBtns').innerHTML=Object.keys(XDEF).map(k=>`<button class="${k===xMode?'active':''}" onclick="setXMode('${k}')">${XDEF[k].btn}</button>`).join(''); }
 function setXMode(k){ xMode=k; renderXBtns(); drawGraph(); }
-function drawGraph(){ const X=XDEF[xMode], d=rows.filter(rowDone).filter(X.f), l=d[d.length-1], pts=l?d.filter(r=>r.key===l.key&&(xMode!=='L'||r.V===l.V)).map(r=>[X.x(r),X.y(r)]):[], fit=plotXY($('graphCanvas'),pts,{xl:X.xl,yl:X.yl,xMin:.01,yMin:.01,origin:X.o}); if($('graphNote')) $('graphNote').innerHTML=fit?`ความชัน ≈ <b style="color:var(--accent3)">${fmt(fit.m,xMode==='C'?5:3)}</b> ${X.u}`+(X.o?'':` · จุดตัดแกนตั้ง ≈ <b style="color:var(--accent3)">${fmt(fit.c,3)}</b> W คือลอสที่ไม่ขึ้นกับโหลด`)+` (${pts.length} จุด)`:'กราฟใช้แถวที่ค่าตั้งเหมือนแถวล่าสุด'; }
+/* เลือกชุดแถวที่ใช้วาดกราฟ: ชุดเดียวกับแถวล่าสุด · ถ้าชุดนั้นยังมีจุดเดียว ใช้ชุดที่มีจุดมากที่สุด (เท่ากัน = ชุดหลังสุด) */
+let pickTxt='';
+function pickRef(done,same,x){ const n=l=>new Set(done.filter(r=>same(r,l)).map(r=>(+x(r)).toPrecision(6))).size, last=done[done.length-1]; pickTxt=''; if(!last||n(last)>1) return last; let b=last, k=1; done.forEach(l=>{ const c=n(l); if(c>1&&c>=k){ b=l; k=c; } }); if(b!==last) pickTxt=' จากชุดที่บันทึกไว้มากที่สุด'; return b; }
+function drawGraph(){ const X=XDEF[xMode], d=rows.filter(rowDone).filter(X.f), l=pickRef(d,(r,l)=>r.key===l.key&&(xMode!=='L'||r.V===l.V),X.x), pts=l?d.filter(r=>r.key===l.key&&(xMode!=='L'||r.V===l.V)).map(r=>[X.x(r),X.y(r)]):[], fit=plotXY($('graphCanvas'),pts,{xl:X.xl,yl:X.yl,xMin:.01,yMin:.01,origin:X.o}); if($('graphNote')) $('graphNote').innerHTML=fit?`ความชัน ≈ <b style="color:var(--accent3)">${fmt(fit.m,xMode==='C'?5:3)}</b> ${X.u}`+(X.o?'':` · จุดตัดแกนตั้ง ≈ <b style="color:var(--accent3)">${fmt(fit.c,3)}</b> W คือลอสที่ไม่ขึ้นกับโหลด`)+` (${pts.length} จุด${pickTxt})`:'กราฟใช้แถวที่ค่าตั้งเท่ากัน'; }
 function checkT(k){ const id={c:'pcInput',r:'reqInput',e:'etaInput'}[k], v=parseFloat($(id).value), o=$('tResult'); if(isNaN(v)||v<=0){ o.innerHTML='<span style="color:var(--err)">พิมพ์ค่าที่หาได้</span>'; return; } if(!on&&k!=='r'){ o.innerHTML='<span style="color:var(--err)">เปิดแหล่งจ่ายก่อน</span>'; return; } const q=eff(), T=k==='c'?solveAt(Vset,0).Pin:k==='r'?q.w*Ns+q.w*Np*Math.pow(Ns/Np,2):(loadR>0?sol.Pout/sol.Pin*100:0); if(k==='e'&&loadR<=0){ o.innerHTML='<span style="color:var(--err)">ต่อโหลดก่อน</span>'; return; } const tol=k==='e'?3:15, e=k==='e'?Math.abs(v-T):Math.abs(v-T)/T*100; if(e>tol){ if(k==='c') cOK=false; if(k==='r') rOK=false; if(k==='e') eOK=false; o.innerHTML=`<b style="color:var(--err)">✗ ยังต่างเกินเกณฑ์</b> — ตรวจว่าใช้ V, f และแกนชุดปัจจุบัน`; updateGuide(); return; } if(k==='c') cOK=true; if(k==='r') rOK=true; if(k==='e') eOK=true; o.innerHTML=`<b style="color:var(--accent3)">✓ ถูกต้อง</b> — ค่าจากแบบจำลอง ${fmt(T,k==='e'?1:3)}${k==='e'?'%':k==='c'?' W':' Ω'}`; updateGuide(); }
 /* ── 3D ── */
 function lamTex(t,fe){ const cv=document.createElement('canvas'); cv.width=cv.height=128; const g=cv.getContext('2d'); g.fillStyle=fe?'#7c5f46':'#4b5563'; g.fillRect(0,0,128,128); if(t<6){ const st=Math.max(4,t*5); for(let y=0;y<128;y+=st){ g.fillStyle=fe?'#a78a6f':'#9ca3af'; g.fillRect(0,y,128,st*.6); g.fillStyle='#111827'; g.fillRect(0,y+st*.75,128,1.2); } } const tx=new THREE.CanvasTexture(cv); tx.wrapS=tx.wrapT=THREE.RepeatWrapping; return tx; }
@@ -469,7 +472,7 @@ function stepV(dt){ tSim+=dt; if(!sol) sol=solveNow(); const s=sol, pc=on?s.Pc:0
   P.lamp.set(on&&loadR>0?Math.sqrt(Math.min(1,s.Pout/18)):0); frame++; if(frame%4===0) drawPanel(s);
   const show=mode==='auto'&&on; P.flux.visible=show; if(show){ const sg=Math.sin(tSim*2.4)>=0?1:-1; flowT=(flowT+dt*.35*sg+1)%1; const Q=[[-XC,3.2],[-XC,YT0+gap],[XC,YT0+gap],[XC,3.2]], lens=[15+gap,21,15+gap,21], tot=lens.reduce((a,b)=>a+b,0); for(let i=0;i<20;i++){ let u=((i/20+flowT)%1)*tot, j=0; while(u>lens[j]){ u-=lens[j]; j++; } const A=Q[j], B=Q[(j+1)%4], f=u/lens[j]; _v.set(A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f,3.3); _d.set((B[0]-A[0])*sg,(B[1]-A[1])*sg,0).normalize(); _q.setFromUnitVectors(_up,_d); _m.compose(_v,_q,_s); P.flux.setMatrixAt(i,_m); } P.flux.instanceMatrix.needsUpdate=true; } }
 function drawPanel(s){ const S=P.pan, cv=S.c, g=cv.getContext('2d'), W=cv.width, H=cv.height; g.fillStyle='#061018'; g.fillRect(0,0,W,H); g.fillStyle='#e2e8f0'; g.font='bold 30px "IBM Plex Sans Thai", sans-serif'; g.textAlign='left'; g.fillText('แผงกำลัง',22,44); g.textAlign='right'; g.font='bold 30px "Share Tech Mono", monospace'; g.fillStyle='#fde047'; g.fillText(on?`Pin ${s.Pin.toFixed(3)} W`:'ปิดเครื่อง',W-22,44); if(!on){ S.t.needsUpdate=true; return; } const items=mode==='auto'?[['กำลังออก',s.Pout,'#4ade80'],['ลวดปฐมภูมิ',s.Pcu1,'#fb923c'],['ลวดทุติยภูมิ',s.Pcu2,'#f97316'],['กระแสวนในแกน',s.Pe,'#f472b6'],['ฮิสเทอรีซิส',s.Ph,'#c084fc']]:[['กำลังออก',s.Pout,'#4ade80'],['ลอสรวม = ?',s.Pin-s.Pout,'#64748b']]; const tot=Math.max(s.Pin,.001), bx=22, bw=W-44; let x=bx; items.forEach(q=>{ const w=q[1]/tot*bw; g.fillStyle=q[2]; g.fillRect(x,66,Math.max(0,w),54); x+=w; }); g.strokeStyle='#e2e8f0'; g.lineWidth=2; g.strokeRect(bx,66,bw,54); items.forEach((q,i)=>{ const y=170+i*(mode==='auto'?62:90); g.fillStyle=q[2]; g.fillRect(bx,y-22,28,28); g.fillStyle='#e2e8f0'; g.textAlign='left'; g.font='28px "IBM Plex Sans Thai", sans-serif'; g.fillText(q[0],bx+40,y); g.textAlign='right'; g.font='bold 30px "Share Tech Mono", monospace'; const txt=(mode==='auto'||i===0)?q[1].toFixed(3)+' W':''; g.fillText(txt,W-22,y); }); if(mode!=='auto'){ g.textAlign='left'; g.font='24px "IBM Plex Sans Thai", sans-serif'; g.fillStyle='#94a3b8'; g.fillText('แบบวัดเอง: คำนวณลอสจาก Pin − Pout',22,H-24); } S.t.needsUpdate=true; }
-function setView(v){ curView=v; const VW={iso:[-3,5,4,.03,.66,110],meter:[0,4.4,17,0,.2,78],screen:[-25,10.3,-16,.35,.05,38]}; setCam(VW[v]); }
+function setView(v){ curView=v; const VW={iso:[-3,5,4,.03,.66,110],meter:[0,3.4,17,0,.2,50],screen:[-25,10.3,-16,.35,.05,38]}; setCam(VW[v]); }
 window.addEventListener('DOMContentLoaded',()=>{ renderPred(); init3D(); setNp(200); setNs(100); setWire(.006); setLam(.35); setMat('si'); setFq(50); setGap(0); setLoad(0); setV(12); renderXBtns(); setMode('manual'); renderTable(); G={lam:0,wire:0,mat:0,gap:0,myst:0}; $('predLog').textContent='ยังไม่ได้ทาย — เลือกคำตอบบนแถบด้านบน'; setInterval(()=>syncUI(),400); });
 
 </script>
@@ -508,7 +511,7 @@ window.addEventListener('DOMContentLoaded',()=>{ renderPred(); init3D(); setNp(2
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20270102-6"></script>
+<script src="../kp-auth.js?v=20270102-8"></script>
 
 <!-- KP Page Access Guard -->
 <script>
@@ -577,6 +580,25 @@ window.KP_TUTOR = { title:'หากำลังสูญเสียของ�
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20270102-6"></script>
+<script>
+/* ปุ่ม 🧮 วิธีคิด: ใช้เฉพาะแถวที่ผู้เรียนบันทึก และค่าตั้งเดียวกับที่ตั้งอยู่ตอนนี้ */
+const calcRows=f=>{ const key=[Np,Ns,fq,mystery?fault:wire+'|'+lam+'|'+mat,gap].join('|'); return rows.filter(r=>rowDone(r)&&r.key===key&&f(r)); };
+window.KP_CALC={
+  pcInput:{ why:'ตอน<b>ไม่ต่อโหลด</b> Is = 0 ลวดจึงเสียกำลังน้อยมาก กำลังเข้าเกือบทั้งหมดเสียในแกน<br><b>P แกน ≈ Pin ตอนไม่ต่อโหลด</b> (ใช้ V เดียวกับที่ตั้งอยู่ตอนนี้)',
+    f:[['p','Pin ตอนไม่ต่อโหลด','W']],
+    pull:()=>{ const r=calcRows(r=>r.load===0&&r.V===Vset).pop(); return r?{v:{p:r.pin},from:`จากแถว ไม่ต่อ · ${r.V} V`}:`ยังไม่มีแถว "ไม่ต่อ" ที่ ${Vset} V ของค่าตั้งนี้ → เลือกโหลด ไม่ต่อ แล้วกด 📝 บันทึกผล`; },
+    calc:v=>({steps:['P แกน ≈ Pin (ไม่ต่อโหลด)',`P แกน ≈ <b>${fmt(v.p,3)} W</b>`],out:v.p,dg:3}) },
+  reqInput:{ why:'ตอน<b>ลัดวงจร</b>ที่ V ต่ำ กำลังเข้าเกือบทั้งหมดเสียในลวด Pin ≈ Is² × R รวม<br>กราฟ Pin กับ Is² จึงเป็นเส้นตรง <b>R รวม = ความชัน</b> ใช้ 2 แถวที่ Is ต่างกัน',
+    f:[['i1','Is แถวที่ 1','A'],['p1','Pin แถวที่ 1','W'],['i2','Is แถวที่ 2','A'],['p2','Pin แถวที่ 2','W']],
+    pull:()=>{ const d=calcRows(r=>r.load<0).sort((a,b)=>a.is-b.is), a=d[0], b=d[d.length-1]; return d.length>1&&b.is>a.is?{v:{i1:a.is,p1:a.pin,i2:b.is,p2:b.pin},from:`จากแถว ลัดวงจร · ${a.V} V และ ${b.V} V`}:'ต้องมีแถว "ลัดวงจร" ของค่าตั้งนี้อย่างน้อย 2 ค่า V → ตั้ง V ต่ำ เลือกโหลด ลัดวงจร แล้วกด 📝 บันทึกผล'; },
+    calc:v=>{ const x1=v.i1*v.i1, x2=v.i2*v.i2; return x1===x2?'Is สองแถวต้องไม่เท่ากัน':{steps:['R รวม = (Pin₂ − Pin₁) ÷ (Is₂² − Is₁²)',`= (${v.p2} − ${v.p1}) ÷ (${v.i2}² − ${v.i1}²)`,`= ${fmt(v.p2-v.p1,3)} ÷ ${fmt(x2-x1,4)}`,`= <b>${fmt((v.p2-v.p1)/(x2-x1),3)} Ω</b>`],out:(v.p2-v.p1)/(x2-x1),dg:3}; } },
+  etaInput:{ why:'ตอน<b>ต่อโหลด</b> กำลังออกน้อยกว่ากำลังเข้า เพราะเสียในแกนและในลวด<br><b>η = กำลังออก ÷ กำลังเข้า × 100%</b> (ใช้โหลดที่ต่ออยู่ตอนนี้)',
+    f:[['o','Pout','W'],['p','Pin','W']],
+    pull:()=>{ if(loadR<=0) return 'เลือกโหลดเป็นค่า Ω ก่อน แล้วกด 📝 บันทึกผล'; const r=calcRows(r=>r.load===loadR&&r.V===Vset).pop(); return r?{v:{o:r.pout,p:r.pin},from:`จากแถว ${r.load} Ω · ${r.V} V`}:`ยังไม่มีแถว ${loadR} Ω ที่ ${Vset} V ของค่าตั้งนี้ → กด 📝 บันทึกผล`; },
+    calc:v=>v.p<=0?'Pin ต้องมากกว่า 0':v.o>v.p?'Pout ต้องไม่มากกว่า Pin ตรวจว่าใส่สลับช่องหรือไม่':{steps:['η = Pout ÷ Pin × 100',`= ${v.o} ÷ ${v.p} × 100`,`= <b>${fmt(v.o/v.p*100,1)} %</b>`],out:v.o/v.p*100,dg:1} }
+};
+</script>
+<script src="../_shared/kp-calc.js?v=20270102-8"></script>
+<script src="../_shared/kp-labmode.js?v=20270102-8"></script>
 </body>
 </html>

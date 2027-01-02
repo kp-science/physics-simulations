@@ -177,7 +177,7 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <body data-access="vlab:vpl07:lab-125">
 <!-- KP Topbar -->
-<nav class="kp-topbar"><script src="../_shared/kp-nav.js?v=20270102-6"></script>
+<nav class="kp-topbar"><script src="../_shared/kp-nav.js?v=20270102-8"></script>
   <a href="../index.html" class="tb-logo"><div class="tb-logo-mark">KP</div><div class="tb-logo-text"><span class="tb-kp">KP</span><span class="tb-sc">Science</span></div></a>
   <div class="tb-links"><a href="../index.html#demos">Demo</a><a href="../index.html#collections">Collections</a><a href="../library.html">Library</a><a href="../index.html#about">เกี่ยวกับ</a><a href="../index.html#contact">ติดต่อ</a></div>
   <a href="../index.html#demos" class="tb-cta">🎬 ใช้งานฟรี</a>
@@ -355,8 +355,8 @@ input,textarea,[contenteditable]{-webkit-user-select:auto;-ms-user-select:auto;u
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if(typeof THREE==="undefined"){ document.write('<script src="../_shared/three.min.js"><\/script>'); }</script>
-<script src="../_shared/kp-real3d.js?v=20270102-6"></script>
-<script src="../_shared/kp-wire.js?v=20270102-6"></script>
+<script src="../_shared/kp-real3d.js?v=20270102-8"></script>
+<script src="../_shared/kp-wire.js?v=20270102-8"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════
    KP Science — Lab 125 แรงบนลวดในสนามแม่เหล็ก
@@ -439,15 +439,18 @@ function exportCSV(){ const csv='﻿magnet,I_A,L_cm,theta_deg,dm_g,F_mN\n'+rows.
 const XDEF={I:{lab:'I (A)',btn:'F กับ I',max:5,val:r=>r.I,same:(r,l)=>r.L===l.L&&r.th===l.th,sl:'L B sin θ',u:'mN/A'},L:{lab:'L (cm)',btn:'F กับ L',max:8,val:r=>r.L,same:(r,l)=>r.I===l.I&&r.th===l.th,sl:'I B sin θ',u:'mN/cm'},S:{lab:'sin θ',btn:'F กับ sin θ',max:1,val:r=>Math.sin(r.th*Math.PI/180),same:(r,l)=>r.I===l.I&&r.L===l.L,sl:'I L B',u:'mN'}};
 function renderXBtns(){ $('xBtns').innerHTML=Object.keys(XDEF).map(k=>`<button class="${k===xMode?'active':''}" onclick="setXMode('${k}')">${XDEF[k].btn}</button>`).join(''); }
 function setXMode(k){ xMode=k; renderXBtns(); drawGraph(); }
+/* เลือกชุดแถวที่ใช้วาดกราฟ: ชุดเดียวกับแถวล่าสุด · ถ้าชุดนั้นยังมีจุดเดียว ใช้ชุดที่มีจุดมากที่สุด (เท่ากัน = ชุดหลังสุด) */
+let pickTxt='';
+function pickRef(done,same,x){ const n=l=>new Set(done.filter(r=>same(r,l)).map(r=>(+x(r)).toPrecision(6))).size, last=done[done.length-1]; pickTxt=''; if(!last||n(last)>1) return last; let b=last, k=1; done.forEach(l=>{ const c=n(l); if(c>1&&c>=k){ b=l; k=c; } }); if(b!==last) pickTxt=' จากชุดที่บันทึกไว้มากที่สุด'; return b; }
 /* ค่า B จากจุดในกราฟปัจจุบัน */
-function graphPts(){ const X=XDEF[xMode], done=rows.filter(r=>r.mag===mag&&r.dm!==null), last=done[done.length-1]; return {X,last,pts:last?done.filter(r=>X.same(r,last)).map(r=>[X.val(r),Fmeas(r)]):[]}; }
+function graphPts(){ const X=XDEF[xMode], done=rows.filter(r=>r.mag===mag&&r.dm!==null), last=pickRef(done,X.same,X.val); return {X,last,pts:last?done.filter(r=>X.same(r,last)).map(r=>[X.val(r),Fmeas(r)]):[]}; }
 function drawGraph(){ const cv=$('graphCanvas'); if(!cv||!cv.clientWidth) return; const dpr=Math.min(devicePixelRatio||1,2), W=cv.clientWidth, H=cv.clientHeight; cv.width=W*dpr; cv.height=H*dpr; const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
   const {X,pts}=graphPts(), PL=46,PR=10,PT=10,PB=34, xm=X.max*1.08, ym=Math.max(...pts.map(p=>p[1]),10)*1.15, px=x=>PL+x/xm*(W-PL-PR), py=y=>H-PB-y/ym*(H-PT-PB);
   g.strokeStyle='#1e3a5f'; g.fillStyle='#94a3b8'; g.font='11px "Share Tech Mono", monospace'; g.textAlign='center'; g.lineWidth=1;
   for(let i=0;i<=4;i++){ const xv=xm*i/4, yv=ym*i/4; g.beginPath(); g.moveTo(px(xv),PT); g.lineTo(px(xv),H-PB); g.moveTo(PL,py(yv)); g.lineTo(W-PR,py(yv)); g.stroke(); g.fillText(xv.toFixed(xv<2?2:1),px(xv),H-PB+14); g.textAlign='right'; g.fillText(yv.toFixed(yv<20?1:0),PL-5,py(yv)+4); g.textAlign='center'; }
   g.font='11px "IBM Plex Sans Thai", sans-serif'; g.fillText(X.lab,(PL+W-PR)/2,H-5); g.save(); g.translate(11,(PT+H-PB)/2); g.rotate(-Math.PI/2); g.fillText('F (mN)',0,0); g.restore();
-  let note='บันทึกอย่างน้อย 3 ค่า โดยเปลี่ยนค่าเดียว กราฟใช้เฉพาะแถวที่ค่าอื่นเหมือนแถวล่าสุด';
-  if(pts.length>=2){ const sxy=pts.reduce((s,p)=>s+p[0]*p[1],0), sxx=pts.reduce((s,p)=>s+p[0]*p[0],0), m=sxy/sxx; g.strokeStyle='#fb923c'; g.lineWidth=2; g.beginPath(); g.moveTo(px(0),py(0)); g.lineTo(px(xm),py(m*xm)); g.stroke(); note=`ความชัน = ${X.sl} ≈ <b style="color:var(--accent3)">${fmt(m,2)}</b> ${X.u} (เส้นผ่านจุดกำเนิด · ${pts.length} จุด)`; }
+  let note='บันทึกอย่างน้อย 3 ค่า โดยเปลี่ยนค่าเดียว กราฟใช้แถวที่ค่าอื่นเท่ากัน';
+  if(pts.length>=2){ const sxy=pts.reduce((s,p)=>s+p[0]*p[1],0), sxx=pts.reduce((s,p)=>s+p[0]*p[0],0), m=sxy/sxx; g.strokeStyle='#fb923c'; g.lineWidth=2; g.beginPath(); g.moveTo(px(0),py(0)); g.lineTo(px(xm),py(m*xm)); g.stroke(); note=`ความชัน = ${X.sl} ≈ <b style="color:var(--accent3)">${fmt(m,2)}</b> ${X.u} (เส้นผ่านจุดกำเนิด · ${pts.length} จุด${pickTxt})`; }
   g.fillStyle='#34d399'; pts.forEach(p=>{ g.beginPath(); g.arc(px(p[0]),py(p[1]),4,0,Math.PI*2); g.fill(); }); $('graphNote').innerHTML=note; }
 function checkB(){ const v=parseFloat($('bInput').value), n=rows.filter(r=>r.mag===mag&&r.dm!==null).length, o=$('bResult'); if(n<3){ o.innerHTML='<span style="color:var(--err)">บันทึกแม่เหล็กชุดนี้ให้ครบอย่างน้อย 3 แถวก่อน</span>'; return; } if(isNaN(v)||v<=0){ o.innerHTML='<span style="color:var(--err)">พิมพ์ค่า B เป็นเทสลา</span>'; return; } const T=Bset(), e=Math.abs(v-T)/T*100; o.innerHTML=e<=10?`<b style="color:var(--accent3)">✓ ถูกต้อง</b> — ค่าจริง ${fmt(T,2)} T · ต่างกัน ${fmt(e,1)}%`:`<b style="color:var(--err)">✗ ยังต่างเกิน 10%</b> — ตรวจหน่วยของ F และ L และค่า sin θ แล้วลองใหม่`; }
 
@@ -613,7 +616,7 @@ window.addEventListener('DOMContentLoaded',()=>{ init3D(); setMag('A'); setL(4);
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="../kp-auth.js?v=20270102-6"></script>
+<script src="../kp-auth.js?v=20270102-8"></script>
 
 <!-- KP Page Access Guard -->
 <script>
@@ -685,6 +688,6 @@ window.KP_TUTOR = {
 </script>
 
 <!-- KP Lab Mode (🎓 โหมดสอน · 🔒 โหมดอัตโนมัติสำหรับสมาชิก) -->
-<script src="../_shared/kp-labmode.js?v=20270102-6"></script>
+<script src="../_shared/kp-labmode.js?v=20270102-8"></script>
 </body>
 </html>
